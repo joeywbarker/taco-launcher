@@ -155,14 +155,14 @@ object RetroArchPlacement {
         // border around it. The box is centred on your game spot, and the game never goes
         // below the Taco's edge.
         var lookPreset: String? = null
-        var lookGlsl: String? = null
+        val lookGlsl: String? = null  // GL presets are no longer written; place() removes old ones
         var lookPlacement = ""
         // Home consoles: the old-TV look. The picture goes where it always does; only the
-        // shader changes, and there's a GL version too, so RetroArch's video driver isn't changed.
+        // shader changes. Like the handheld looks, it runs on RetroArch's Vulkan driver: the GL
+        // path is the likely reason RetroArch froze on SNES and Genesis in v1.0.204.
         if (tvSpec != null && lookMode == "taco") {
             lookPreset = HardwareLooks.tvPreset(tvSpec.signal, glsl = false)
-            lookGlsl = HardwareLooks.tvPreset(tvSpec.signal, glsl = true)
-            lookPlacement = normalPlacement
+            lookPlacement = normalPlacement + "video_driver = \"vulkan\"\n"
         }
         if (lookSpec != null && lookMode == "taco") {
             val free = if (full) h else h * (1f - st.coveredFraction)
