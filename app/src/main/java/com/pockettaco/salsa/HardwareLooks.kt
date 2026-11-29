@@ -42,7 +42,7 @@ object HardwareLooks {
         Spec("gg", "Game Gear", 65f, 160, 144, par = 1.2f,
             sizeNote = "About 65 × 49 mm (3.2 in). Its pixels are a little wider than tall."),
         Spec("lynx", "Atari Lynx", 75f, 160, 102,
-            sizeNote = "About 75 × 48 mm (3.5 in). Slightly wider than your phone, so it fills the width."),
+            sizeNote = "About 75 × 48 mm (3.5 in). Slightly wider than your phone, so it is shown almost as wide as the screen, with a sliver of border at the sides."),
         Spec("ngp", "Neo Geo Pocket / Color", 49.7f, 160, 152,
             sizeNote = "About 50 × 47 mm (2.7 in)."),
         Spec("ws", "WonderSwan", 53.2f, 224, 144,
@@ -69,10 +69,12 @@ object HardwareLooks {
         return when (sizeMode) {
             "fill" -> fit
             "sharp" -> {
-                val whole = Math.round(minOf(real, fit)).toFloat()
+                val whole = Math.round(minOf(real, fit, availW * 0.94f / (spec.nativeW * spec.par))).toFloat()
                 (if (whole > fit) kotlin.math.floor(fit) else whole).coerceAtLeast(1f)
             }
-            else -> minOf(real, fit)
+            // A console screen wider than the phone (the Lynx) keeps a sliver of its border at
+            // the sides instead of running edge to edge.
+            else -> minOf(real, fit, availW * 0.94f / (spec.nativeW * spec.par))
         }
     }
 
@@ -148,7 +150,7 @@ object HardwareLooks {
             // Backlit, low-contrast colour LCD with a little smearing.
             "gg" -> lcd("gg-border-square-4x.png", 0.10f, 0.40f, 0.90f, 0.95f, 0.06f, Triple(0.98f, 1f, 1.02f))
             // Backlit LCD: grey blacks, slightly cool, noticeable ghosting.
-            "lynx" -> lcd("lynx-border-square-4x.png", 0.15f, 0.55f, 0.85f, 0.95f, 0.08f, Triple(0.96f, 1f, 1.04f))
+            "lynx" -> lcd("lynx-border-square-4x.png", 0.06f, 0.45f, 0.90f, 1.0f, 0.05f, Triple(0.97f, 1f, 1.03f))
             // Unlit reflective screen: dimmer, softer colours.
             "ngp" -> lcd("ngpc-border-square-4x.png", 0.12f, 0.30f, 0.80f, 0.90f, 0.07f)
             // Grey-green unlit LCD with heavy ghosting.
