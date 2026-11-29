@@ -308,7 +308,8 @@ private fun GamesList(
             if (menuOpen) return@hook
             val all = latestList
             if (all.isEmpty()) return@hook
-            fun letter(g: Game) = g.label.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.let { if (it.isDigit()) '#' else it } ?: '#'
+            // Same key the list is sorted by, so "The Adventures of…" counts as A.
+            fun letter(g: Game) = GameNames.sortKey(g.title).firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.let { if (it.isDigit()) '#' else it } ?: '#'
             val from = focused?.let { all.indexOf(it) }?.takeIf { it >= 0 } ?: 0
             val here = letter(all[from])
             val to = if (dir > 0) {

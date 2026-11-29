@@ -72,7 +72,7 @@ fun HandheldScreensSection(activity: MainActivity) {
         SettingChoice(tv.name, "Signal: ${tv.signal.label}.",
             listOf(
                 Triple("taco", "Old TV",
-                    "Taco Launcher's tube-TV look through ${tv.signal.label}. Works with RetroArch's Vulkan and GL video drivers."),
+                    "Taco Launcher's tube-TV look through ${tv.signal.label}. Uses RetroArch's Vulkan video driver for these games."),
                 Triple("own", "Your own",
                     "Your usual RetroArch setup for this system (including EmuDeck's bezels and shaders, if it has any)."),
                 Triple("off", "Plain",
