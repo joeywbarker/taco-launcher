@@ -185,6 +185,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("openOnConnect", true)
         set(v) = prefs.edit().putBoolean("openOnConnect", v).apply()
 
+    /** Keep Taco Launcher running in the background (a quiet note in the notification shade). */
+    var keepRunning: Boolean
+        get() = prefs.getBoolean("keepRunning", true)
+        set(v) = prefs.edit().putBoolean("keepRunning", v).apply()
+
     /** Size the game window to each console's screen shape (so the game fills it, no gaps). */
     var autoFitGame: Boolean
         get() = prefs.getBoolean("autoFitGame", true)

@@ -113,7 +113,7 @@ fun SettingsScreen(
                 "Any gamepad switches on the Taco layout, not just the Pocket Taco. Handy for other clip-on controllers.",
                 anyPad) { anyPad = it; activity.settings.anyGamepadCounts = it; activity.watcher.refresh() }
             SettingSwitch("Open this launcher when the Pocket Taco connects",
-                "Clip the Taco on and Taco Launcher comes up by itself (with the intro unless you skip it in About).",
+                "Clip the Taco on and Taco Launcher comes up by itself. If it's already open, it stays as it is (no restart, no intro).",
                 openOnConnect) { openOnConnect = it; activity.settings.openOnConnect = it }
             if (openOnConnect && (!btOk || !topOk)) {
                 Text("To open by itself, Android needs two permissions:", color = Color(0xFFFFC107),
@@ -172,6 +172,11 @@ fun SettingsScreen(
             }
             "pictures" -> ConsolePicturesPage(activity)
             "look" -> {
+                var keepRunning by remember { mutableStateOf(activity.settings.keepRunning) }
+                SettingSwitch("Keep Taco Launcher running in the background",
+                    "When you go to another home screen (like Samsung's) or another app, Taco Launcher stays open " +
+                        "where you left it, instead of Android closing it. Shows a quiet note in the notification shade; tap it to come back.",
+                    keepRunning) { keepRunning = it; activity.settings.keepRunning = it; com.pockettaco.salsa.KeepAliveService.update(activity) }
                 StartSpotSettings()
                 HomeLookSection(activity)
                 SlideshowSettings()
@@ -480,7 +485,7 @@ private fun AboutSection(activity: MainActivity) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Skip splash screen on startup", color = Color.White)
-            Text("Normally the intro plays each time the Taco is attached.",
+            Text("Normally the intro plays when Taco Launcher starts fresh.",
                 color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
         }
         Switch(skipSplash, { skipSplash = it; activity.settings.showSplash = !it })
