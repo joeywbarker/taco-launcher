@@ -163,7 +163,10 @@ object RetroArchPlacement {
             val c = when {
                 full -> h / 2f
                 layout == Layout.TOP -> gameH / 2f
-                else -> spot.exactCenterY().coerceIn(gameH / 2f, (free - gameH / 2f).coerceAtLeast(gameH / 2f))
+                // A small gap above the Taco's edge: the Taco's frame can hide a few pixels more
+                // than the covered share says, which cut off the Lynx's bottom row.
+                else -> spot.exactCenterY().coerceIn(gameH / 2f,
+                    (free - gameH / 2f - h * 0.02f).coerceAtLeast(gameH / 2f))
             }
             // The box ends at the Taco's edge at most, so RetroArch's menu (drawn in the same
             // box) never goes behind the Taco either.

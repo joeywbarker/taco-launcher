@@ -35,7 +35,7 @@ fun HandheldScreensSection(activity: MainActivity) {
         listOf(
             Triple("real", "Real size",
                 "Exactly as big as the real console's screen (1:1). On a Galaxy S26 Ultra, a Game Boy screen is " +
-                    "47 mm wide, just like the real one. The Lynx's screen is a little wider than your phone, so it fills the width."),
+                    "47 mm wide, just like the real one. The Lynx's screen is a little wider than your phone, so it is shown just under the screen's width."),
             Triple("sharp", "Sharpest",
                 "The nearest size where every console pixel is a whole number of phone pixels: perfectly even pixels, " +
                     "within a few millimetres of real size."),
