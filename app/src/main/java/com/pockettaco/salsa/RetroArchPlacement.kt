@@ -19,6 +19,7 @@ import android.provider.DocumentsContract
 object RetroArchPlacement {
     // A plain name (no leading dot): some phones refuse to create "hidden" files there.
     private const val FILE_NAME = "taco-launcher-retroarch.cfg"
+    private const val PLACEMENT = "#@@placement@@\n"
 
     /** Why the last settings file couldn't be written, for the note shown at launch. */
     @Volatile var lastError: String? = null
@@ -109,15 +110,18 @@ object RetroArchPlacement {
         // top for "Top"). Tall games get their upright shape from the game itself this way.
         val full = ScreenMode.full.value
         if (full && layout == Layout.TALL) layout = Layout.AUTO
+        val lookSpec = HardwareLooks.spec(system.id)
+        val lookMode = if (lookSpec != null) st.lookFor(system.id) else "own"
+        val coreName = HardwareLooks.coreName(intent.getStringExtra("LIBRETRO"))
+        val gameName = file?.substringBeforeLast('.')
         val r = if (full) {
             val picH = minOf(w / shape, h)
             val top = if (layout == Layout.TOP) 0f else (h - picH) / 2f
             android.graphics.RectF(0f, top / h, 1f, (top + picH) / h)
         } else pictureRect(layout, w, h, activity.settings.coveredFraction, spot.exactCenterY(), shape)
         fun f(v: Float) = String.format(java.util.Locale.US, "%.6f", v)
-        val text = buildString {
-            append("# Written by Taco Launcher each time it starts a game. Your own RetroArch\n")
-            append("# settings are in the file included below; change them by opening RetroArch itself.\n")
+        // Where the picture goes, the usual way (no real-hardware look).
+        val normalPlacement = buildString {
             append("video_scale_integer = \"false\"\n")
             if (layout == Layout.TALL) {
                 // An exact box: RetroArch's "custom" picture size (number 23 in its list).
@@ -142,6 +146,48 @@ object RetroArchPlacement {
                     append(prefix).append("y = \"").append(f(bias)).append("\"\n")
                 }
             }
+            append("auto_shaders_enable = \"true\"\n")
+            append("video_shader_enable = \"").append(lookMode != "off").append("\"\n")
+        }
+        // Real-hardware look (handhelds): the shader draws the game at the real console's
+        // screen size, centred in a box that spans the screen's width, with the console's
+        // border around it. The box is centred on your game spot, and the game never goes
+        // below the Taco's edge.
+        var lookPreset: String? = null
+        var lookPlacement = ""
+        if (lookSpec != null && lookMode == "taco" && coreName != null && gameName != null) {
+            val free = if (full) h else h * (1f - st.coveredFraction)
+            val ppm = HardwareLooks.pxPerMm(activity, minOf(screen.width(), screen.height()))
+            val s = HardwareLooks.scale(lookSpec, st.lookSize, ppm, w, free)
+            val gameH = lookSpec.nativeH * s
+            val c = when {
+                full -> h / 2f
+                layout == Layout.TOP -> gameH / 2f
+                else -> spot.exactCenterY().coerceIn(gameH / 2f, (free - gameH / 2f).coerceAtLeast(gameH / 2f))
+            }
+            // The box ends at the Taco's edge at most, so RetroArch's menu (drawn in the same
+            // box) never goes behind the Taco either.
+            val boxTop = if (full) 0f else (2f * c - free).coerceAtLeast(0f)
+            val boxH = ((if (full) h else minOf(2f * c, free)) - boxTop).toInt()
+            lookPreset = HardwareLooks.presetText(lookSpec, s)
+            lookPlacement = buildString {
+                append("video_scale_integer = \"false\"\n")
+                append("aspect_ratio_index = \"23\"\n")
+                append("custom_viewport_x = \"0\"\n")
+                append("custom_viewport_y = \"").append(boxTop.toInt()).append("\"\n")
+                append("custom_viewport_width = \"").append(w.toInt()).append("\"\n")
+                append("custom_viewport_height = \"").append(boxH).append("\"\n")
+                // The looks are written for RetroArch's Vulkan video driver (all phones with
+                // Vulkan; the S26 Ultra has it). Only for this game: the next game uses yours.
+                append("video_driver = \"vulkan\"\n")
+                append("auto_shaders_enable = \"true\"\n")
+                append("video_shader_enable = \"true\"\n")
+            }
+        }
+        val text = buildString {
+            append("# Written by Taco Launcher each time it starts a game. Your own RetroArch\n")
+            append("# settings are in the file included below; change them by opening RetroArch itself.\n")
+            append(PLACEMENT)
             append("config_save_on_exit = \"false\"\n")
             if (st.raMenuAboveTaco) {
                 // RetroArch's full-screen menus (Ozone, XMB...) always cover the whole screen.
@@ -161,9 +207,6 @@ object RetroArchPlacement {
             if (extras != "all") append("auto_overrides_enable = \"false\"\n")
             if (extras == "none") append("auto_remaps_enable = \"false\"\n")
             else append("auto_remaps_enable = \"true\"\n")
-            // Shader presets you save in RetroArch (for one game or a whole system) always load.
-            append("auto_shaders_enable = \"true\"\n")
-            append("video_shader_enable = \"true\"\n")
             // The Lynx has no Select button, so its emulator turns the screen around whenever it
             // sees Select. Keep Select for Taco Launcher's hotkeys and give "turn the screen" to Y
             // instead (Y isn't a Lynx button, so nothing else is lost).
@@ -249,7 +292,13 @@ object RetroArchPlacement {
         for (folder in folders) {
             val ok = runCatching {
                 val doc = findOrCreate(activity, folder) ?: error("couldn't create the file")
-                activity.contentResolver.openOutputStream(doc, "wt")?.use { it.write(text.toByteArray()) }
+                // RetroArch looks for Taco Launcher's look next to this settings file, so it goes
+                // in the same folder. If it can't be put there, the game starts the usual way.
+                val looked = if (coreName != null && gameName != null && lookSpec != null) runCatching {
+                    HardwareLooks.place(activity, folder, coreName, gameName, lookPreset)
+                }.getOrDefault(false) else false
+                val finalText = text.replace(PLACEMENT, if (looked) lookPlacement else normalPlacement)
+                activity.contentResolver.openOutputStream(doc, "wt")?.use { it.write(finalText.toByteArray()) }
                     ?: error("couldn't write the file")
                 intent.putExtra("CONFIGFILE", toFilePath(doc))
             }.onFailure { lastError = it.message ?: it.javaClass.simpleName }.isSuccess

@@ -128,9 +128,30 @@ class Settings(context: Context) {
      * Replaces the older on/off "raSameForEveryGame" (off meant "all").
      */
     var raExtras: String
-        get() = prefs.getString("raExtras", null)
-            ?: if (prefs.contains("raSameForEveryGame") && !prefs.getBoolean("raSameForEveryGame", true)) "all" else "remaps"
-        set(v) = prefs.edit().putString("raExtras", v).apply()
+        get() {
+            // Nov 2026: settings you save in RetroArch for a core (Lynx shader, core options...)
+            // kept vanishing because "Controls" skipped them. Everyone moves to "Controls +
+            // settings" once; picking another option afterwards is kept.
+            if (!prefs.getBoolean("raExtrasV2", false)) {
+                prefs.edit().putString("raExtras", "all").putBoolean("raExtrasV2", true).apply()
+                return "all"
+            }
+            return prefs.getString("raExtras", null) ?: "all"
+        }
+        set(v) = prefs.edit().putString("raExtras", v).putBoolean("raExtrasV2", true).apply()
+
+    /**
+     * The screen look for a handheld system in RetroArch: "taco" = Taco Launcher's real-hardware
+     * look (default), "own" = only shaders you saved in RetroArch, "off" = plain picture.
+     */
+    fun lookFor(system: String): String =
+        prefs.getString("look_$system", "taco").takeIf { it in setOf("taco", "own", "off") } ?: "taco"
+    fun setLookFor(system: String, v: String) = prefs.edit().putString("look_$system", v).apply()
+
+    /** How big real-hardware looks are: "real" (true size), "sharp" (whole-number size nearest real), "fill". */
+    var lookSize: String
+        get() = prefs.getString("lookSize", "real").takeIf { it in setOf("real", "sharp", "fill") } ?: "real"
+        set(v) = prefs.edit().putString("lookSize", v).apply()
 
     /** RetroArch hotkeys: hold [raHotkeyButton], press [raSaveButton] / [raLoadButton]. */
     var raHotkeyButton: TacoButton

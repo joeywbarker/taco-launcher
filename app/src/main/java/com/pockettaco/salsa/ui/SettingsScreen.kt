@@ -73,6 +73,7 @@ fun SettingsScreen(
         Triple("touch", "Touch controls", "Use the menus by touch, tap the button hints, or turn touch off"),
         Triple("screen", "Screen & game window", "Taco mode or full screen (Taco off), space the Taco covers, game window"),
         Triple("retroarch", "RetroArch games", "Picture position, menu and quit hotkeys, save states, resume"),
+        Triple("handhelds", "Handheld screens", "Real-hardware look and true size for Game Boy, Game Gear, Lynx and more"),
         Triple("games", "Games & systems", "Game names, folders, rescan, which app each system uses"),
         Triple("look", "Look & start", "Where the app opens, home view, background, app icon"),
         Triple("pictures", "Console pictures", "Turn pictures off, change their order, add up to 10 of your own"),
@@ -100,7 +101,7 @@ fun SettingsScreen(
         when (page) {
             null -> pages.forEach { (key, title, sub) ->
                 GameCard(title, sub, SETTINGS_LOOK, tile = when (key) {
-                    "controller" -> "🎮"; "touch" -> "👆"; "screen" -> "▭"; "retroarch" -> "▶"; "games" -> "📁"; "look" -> "🎨"; "pictures" -> "🖼"; "backup" -> "💾"; "check" -> "✓"; else -> "ℹ"
+                    "controller" -> "🎮"; "touch" -> "👆"; "screen" -> "▭"; "retroarch" -> "▶"; "handhelds" -> "🕹"; "games" -> "📁"; "look" -> "🎨"; "pictures" -> "🖼"; "backup" -> "💾"; "check" -> "✓"; else -> "ℹ"
                 }) { page = key }
             }
             "controller" -> {
@@ -205,6 +206,7 @@ fun SettingsScreen(
             }
             "touch" -> TouchControlsSection(activity)
             "retroarch" -> RetroArchGamesSection(activity)
+            "handhelds" -> HandheldScreensSection(activity)
             "check" -> SetupCheckSection(activity, onPickFolder)
             "backup" -> BackupSection(activity)
             "about" -> AboutSection(activity)
@@ -270,17 +272,19 @@ private fun RetroArchGamesSection(activity: MainActivity) {
             "sits behind the Taco.",
         menuAbove, Applies.NEXT_GAME) { menuAbove = it; st.raMenuAboveTaco = it }
     SettingChoice("What you save inside RetroArch",
-        "In RetroArch's menu you can save controls (Controls → Manage Remap Files) or other settings " +
-            "(Settings → Configuration → Save Core Overrides / Game Overrides) for one game or for a whole system. " +
-            "This picks which of those Taco Launcher's games use. Shaders saved as a preset (Shaders → Save) always apply.",
+        "In RetroArch's menu you can save controls (Controls → Manage Remap Files), settings " +
+            "(Quick Menu → Overrides → Save Core Overrides / Save Game Overrides) and core options for one game or a whole " +
+            "system. This picks which of those Taco Launcher's games use. Core options (Quick Menu → Core Options) and " +
+            "shaders you save (Shaders → Save) are always kept.",
         listOf(
+            Triple("all", "Controls + settings",
+                "Everything you save in RetroArch is used, so your changes for a system stay put game after game. " +
+                    "Use \"Save Core Overrides\" for every game of that system. Note: a saved setting can change the " +
+                    "hotkeys or the picture position for that system, because RetroArch puts it on top of Taco Launcher's."),
             Triple("remaps", "Controls",
                 "Your saved controls are used, for one game or a whole system (\"Core\" = every game of that system). " +
-                    "Saved settings (overrides) are skipped, because they can switch off the hotkeys or move the picture " +
-                    "behind the Taco. Taco Launcher's hotkeys keep working either way."),
-            Triple("all", "Controls + settings",
-                "Everything you save in RetroArch is used. Careful: a saved setting can change or switch off the " +
-                    "hotkeys or the picture position for that game or system."),
+                    "Saved settings (overrides) are skipped, so changes made in RetroArch's Settings don't stay. " +
+                    "Pick this if a saved setting broke the hotkeys or the picture position."),
             Triple("none", "Nothing",
                 "Every game starts fresh with Taco Launcher's settings and your normal RetroArch setup. " +
                     "Your saved files are skipped, not deleted."),
