@@ -61,6 +61,27 @@ fun HandheldScreensSection(activity: MainActivity) {
                     "No shader at all: the plain game picture, placed above the Taco as usual."),
             ), mode, Applies.NEXT_GAME) { mode = it; st.setLookFor(spec.id, it) }
     }
+    SettingHeader("Home consoles: old TV look",
+        "Each console looks like it did on a tube TV through the cable it was usually played with: " +
+            "the signal's softness and colour bleed, then a curved screen with scanlines and a shadow mask. No border.")
+    HardwareLooks.Signal.entries.forEach { sig ->
+        Text("${sig.label}: ${sig.about}", color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
+    }
+    HardwareLooks.TVS.forEach { tv ->
+        var mode by remember { mutableStateOf(st.lookFor(tv.id)) }
+        SettingChoice(tv.name, "Signal: ${tv.signal.label}.",
+            listOf(
+                Triple("taco", "Old TV",
+                    "Taco Launcher's tube-TV look through ${tv.signal.label}. Works with RetroArch's Vulkan and GL video drivers."),
+                Triple("own", "Your own",
+                    "Your usual RetroArch setup for this system (including EmuDeck's bezels and shaders, if it has any)."),
+                Triple("off", "Plain",
+                    "No shader at all: the plain, sharp game picture."),
+            ), mode, Applies.NEXT_GAME) { mode = it; st.setLookFor(tv.id, it) }
+    }
+    Text("Old TV looks apply to games played in RetroArch. Emulator apps of their own (for example a separate " +
+        "PS2 or GameCube app) have their own screen settings.",
+        color = Color(0xFF777777), style = MaterialTheme.typography.bodySmall)
     Text("Not included: the Virtual Boy (a headset, so there is no screen to match) and the Pokémon Mini.",
         color = Color(0xFF777777), style = MaterialTheme.typography.bodySmall)
 }

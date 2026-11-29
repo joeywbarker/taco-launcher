@@ -18,7 +18,7 @@ import android.provider.DocumentsContract
  */
 object HardwareLooks {
     /** Bump when anything in assets/looks changes, so phones get the new files. */
-    private const val ASSETS_VERSION = "1"
+    private const val ASSETS_VERSION = "2"
     private const val ASSETS_DIR = "taco-looks"
 
     /**
@@ -160,6 +160,68 @@ object HardwareLooks {
         return sb.toString()
     }
 
+    /** The video cable a home console was usually played through, and how it looked on a tube TV. */
+    enum class Signal(val label: String, val about: String) {
+        RF("RF (antenna)", "The aerial plug on the back of the TV: soft, a little smeared, colours bleeding into each other, with the fuzz and rainbow edges of RF."),
+        COMPOSITE("AV (composite)", "The yellow AV cable: softer than today's picture, with colour bleed that blends dithered patterns (like waterfalls and shadows) the way the artists intended."),
+        COMPONENT("Component", "The best cable most homes had: a clean, sharp picture with no colour bleed, still on a curved tube TV with scanlines."),
+    }
+
+    /** A home console and the signal it gets. */
+    data class Tv(val id: String, val name: String, val signal: Signal)
+
+    val TVS = listOf(
+        Tv("atari2600", "Atari 2600", Signal.RF), Tv("atari5200", "Atari 5200", Signal.RF),
+        Tv("atari7800", "Atari 7800", Signal.RF), Tv("colecovision", "ColecoVision", Signal.RF),
+        Tv("intellivision", "Intellivision", Signal.RF), Tv("c64", "Commodore 64", Signal.RF),
+        Tv("nes", "NES", Signal.RF), Tv("fds", "Famicom Disk System", Signal.RF),
+        Tv("sg1000", "SG-1000", Signal.RF), Tv("sms", "Master System", Signal.RF),
+        Tv("pce", "TurboGrafx-16 / PC Engine", Signal.RF), Tv("msx", "MSX", Signal.COMPOSITE),
+        Tv("genesis", "Genesis / Mega Drive", Signal.COMPOSITE), Tv("segacd", "Sega CD", Signal.COMPOSITE),
+        Tv("sega32x", "Sega 32X", Signal.COMPOSITE), Tv("pcecd", "TurboGrafx-CD", Signal.COMPOSITE),
+        Tv("snes", "SNES", Signal.COMPOSITE), Tv("neogeo", "Neo Geo", Signal.COMPOSITE),
+        Tv("jaguar", "Atari Jaguar", Signal.COMPOSITE), Tv("n64", "Nintendo 64", Signal.COMPOSITE),
+        Tv("psx", "PlayStation", Signal.COMPOSITE), Tv("saturn", "Sega Saturn", Signal.COMPOSITE),
+        Tv("dreamcast", "Dreamcast", Signal.COMPOSITE),
+        Tv("ps2", "PlayStation 2", Signal.COMPONENT), Tv("gc", "GameCube", Signal.COMPONENT),
+        Tv("wii", "Wii", Signal.COMPONENT),
+    )
+
+    fun tv(system: String) = TVS.firstOrNull { it.id == system }
+
+    /**
+     * The old-TV look: the cable's signal (libretro's NTSC-adaptive: RF, composite) and then a
+     * curved tube TV with scanlines and a shadow mask (CRT-Geom). [glsl] gives the version for
+     * RetroArch's GL video driver; RetroArch picks whichever matches the driver it runs.
+     */
+    fun tvPreset(signal: Signal, glsl: Boolean): String {
+        val a = "../$ASSETS_DIR/" + if (glsl) "glsl/" else "shaders/"
+        val ext = if (glsl) "glsl" else "slang"
+        val sb = StringBuilder("# Written by Taco Launcher: old TV look (${signal.label}).\n" +
+            "# Save your own shader in RetroArch (Shaders → Save) and yours is used instead.\n")
+        var i = 0
+        if (signal != Signal.COMPONENT) {
+            sb.append("shaders = \"3\"\n")
+            sb.append("shader0 = \"${a}ntsc-pass1.$ext\"\nscale_type0 = \"source\"\nscale_x0 = \"4.0\"\nscale_y0 = \"1.0\"\n" +
+                "filter_linear0 = \"false\"\nfloat_framebuffer0 = \"true\"\n")
+            sb.append("shader1 = \"${a}ntsc-pass2.$ext\"\nscale_type1 = \"source\"\nscale_x1 = \"0.5\"\nscale_y1 = \"1.0\"\n" +
+                "filter_linear1 = \"true\"\n")
+            i = 2
+        } else sb.append("shaders = \"1\"\n")
+        sb.append("shader$i = \"${a}crt-geom.$ext\"\nscale_type$i = \"viewport\"\nfilter_linear$i = \"false\"\n")
+        val quality = when (signal) { Signal.RF -> 2f; Signal.COMPOSITE -> 1f; Signal.COMPONENT -> 0f }
+        val params = linkedMapOf(
+            "CRTgamma" to 2.4f, "d" to 1.6f, "CURVATURE" to 1f, "R" to 2.2f, "cornersize" to 0.03f,
+            "DOTMASK" to (if (signal == Signal.COMPONENT) 0.25f else 0.3f),
+            "SHARPER" to (if (signal == Signal.COMPONENT) 2f else 1f),
+            "scanline_weight" to 0.3f,
+        )
+        if (signal != Signal.COMPONENT) params["quality"] = quality
+        sb.append("parameters = \"").append(params.keys.joinToString(";")).append("\"\n")
+        params.forEach { (k, v) -> sb.append(k).append(" = \"").append(f(v)).append("\"\n") }
+        return sb.toString()
+    }
+
     /** Library name RetroArch uses for the core in [intent], or null if we don't know it. */
     fun coreName(libretroPath: String?): String? {
         val id = libretroPath?.substringAfterLast('/')?.removeSuffix("_libretro_android.so") ?: return null
@@ -181,7 +243,7 @@ object HardwareLooks {
      * shader or setting you save yourself in RetroArch (it's saved into taco-config too) still
      * wins and stays. Your usual RetroArch folder isn't touched.
      */
-    fun place(context: Context, tree: Uri, coreName: String?, gameName: String?, preset: String?): String? {
+    fun place(context: Context, tree: Uri, coreName: String?, gameName: String?, preset: String?, glslPreset: String? = null): String? {
         val resolver = context.contentResolver
         val root = DocumentsContract.getTreeDocumentId(tree)
         // Version 1.0.198 wrote a per-game look next to Taco Launcher's settings file; it would
@@ -196,6 +258,13 @@ object HardwareLooks {
         val dir = dirOf(context, tree, root, CONFIG_DIR) ?: return null
         val doc = fileOf(context, tree, dir, "global.slangp") ?: return null
         resolver.openOutputStream(doc, "wt")?.use { it.write(preset.toByteArray()) } ?: return null
+        // A GL version, for when RetroArch runs its GL video driver (it picks the one it can use).
+        if (glslPreset != null) {
+            val g = fileOf(context, tree, dir, "global.glslp") ?: return null
+            resolver.openOutputStream(g, "wt")?.use { it.write(glslPreset.toByteArray()) } ?: return null
+        } else findChild(context, tree, dir, "global.glslp")?.let {
+            runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, it)) }
+        }
         return toFilePath(DocumentsContract.buildDocumentUriUsingTree(tree, dir))
     }
 
@@ -208,7 +277,7 @@ object HardwareLooks {
                 ?.use { it.readBytes().toString(Charsets.UTF_8).trim() }
             if (have == ASSETS_VERSION) return true
         }
-        for (sub in listOf("shaders", "images")) {
+        for (sub in listOf("shaders", "glsl", "images")) {
             val dir = dirOf(context, tree, base, sub) ?: return false
             for (name in context.assets.list("looks/$sub").orEmpty()) {
                 val doc = fileOf(context, tree, dir, name) ?: return false

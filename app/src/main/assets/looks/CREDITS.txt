@@ -12,3 +12,8 @@ From libretro's slang-shaders (https://github.com/libretro/slang-shaders), uncha
 Made for Taco Launcher (public domain):
 - shaders/taco-screen.slang
 - images/lynx-, ws-, wsc-border-square-4x.png
+
+Old TV looks (home consoles), unchanged from libretro's slang-shaders and glsl-shaders:
+- shaders/ntsc-pass1.slang, ntsc-pass2.slang and glsl/ntsc-pass1.glsl, ntsc-pass2.glsl:
+  NTSC-adaptive (RF / composite / S-video signal) by Themaister and hunterk, GPL.
+- shaders/crt-geom.slang and glsl/crt-geom.glsl: CRT-Geom by cgwg, Themaister and DOLLS, GPL.
