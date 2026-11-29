@@ -32,7 +32,9 @@ fun scanRoms(
  * Scans the main games folder plus any per-system folders set in Settings.
  * A system with its own folder takes its games ONLY from that folder (the main
  * folder's copies of that system are left out, so nothing is listed twice).
- * In a per-system folder, every matching file (and every .zip/.7z) counts as that system.
+ * In a per-system folder, every matching file (and every .zip/.7z) counts as that system,
+ * except inside a subfolder named for a different console: those games keep their own
+ * console (so a PS2 folder set one level too high doesn't swallow the 32X folder next to it).
  */
 fun scanAll(context: Context, settings: Settings, onProgress: (Int) -> Unit = {}): Library {
     val all = mutableListOf<Game>()
@@ -45,7 +47,10 @@ fun scanAll(context: Context, settings: Settings, onProgress: (Int) -> Unit = {}
     }
     for (system in ownFolder) {
         val folder = settings.folderFor(system.id) ?: continue
-        add(scanList(context, folder, system) { n -> onProgress(all.size + n) })
+        // Games found in another console's subfolder only count if that console has no
+        // folder of its own (otherwise they're already listed from there).
+        add(scanList(context, folder, system) { n -> onProgress(all.size + n) }
+            .filter { it.system == system || it.system !in ownFolder })
     }
     // The same file reached through two folders has two different addresses; match on the file itself.
     return organise(all.distinctBy { "${it.system.id}/" + fileKey(it.uri) })
@@ -72,7 +77,8 @@ private fun scanList(context: Context, folder: Uri, onlySystem: GameSystem?, onP
         DocumentsContract.Document.COLUMN_MIME_TYPE,
     )
 
-    fun walk(docId: String, depth: Int, folderSystem: GameSystem?) {
+    /** [strict]: we're inside the per-system folder's own console, where every fitting file counts. */
+    fun walk(docId: String, depth: Int, folderSystem: GameSystem?, strict: Boolean) {
         if (depth > 5) return
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(folder, docId)
         val subfolders = mutableListOf<Pair<String, String>>()
@@ -92,8 +98,11 @@ private fun scanList(context: Context, folder: Uri, onlySystem: GameSystem?, onP
                     val fromArchive = if (ext in ARCHIVES) (systemFromTag(base) ?: folderSystem) else null
                     // Inside a folder named for a system (gamegear, dreamcast, "Sega - Saturn"...),
                     // that system wins for any of its file types, including shared ones like .iso.
-                    val sys = if (onlySystem != null) {
-                        if (fits(onlySystem, ext)) onlySystem else continue
+                    val tagged = systemFromTag(base)
+                    val sys = if (strict && folderSystem != null) {
+                        // A name tag for another console ("Game (32X).zip") wins even here.
+                        if (tagged != null && tagged != folderSystem && fits(tagged, ext)) tagged
+                        else if (fits(folderSystem, ext)) folderSystem else continue
                     } else folderSystem?.takeIf { fits(it, ext) && systemFromTag(base) == null }
                         ?: byExt[ext] ?: fromArchive ?: continue
                     found += Game(base, DocumentsContract.buildDocumentUriUsingTree(folder, id), sys, name)
@@ -101,9 +110,14 @@ private fun scanList(context: Context, folder: Uri, onlySystem: GameSystem?, onP
                 }
             }
         }
-        for ((id, name) in subfolders) walk(id, depth + 1, systemFromText(name) ?: folderSystem)
+        for ((id, name) in subfolders) {
+            val named = systemFromText(name)
+            // A subfolder named for a different console holds that console's games.
+            if (named != null && named != folderSystem) walk(id, depth + 1, named, strict = false)
+            else walk(id, depth + 1, named ?: folderSystem, strict)
+        }
     }
-    walk(DocumentsContract.getTreeDocumentId(folder), 0, onlySystem)
+    walk(DocumentsContract.getTreeDocumentId(folder), 0, onlySystem, strict = onlySystem != null)
     onProgress(found.size)
     return found
 }
@@ -202,8 +216,23 @@ private fun normalise(text: String) = text.lowercase().filter { it.isLetterOrDig
 
 private val MAKERS = listOf("nintendo", "sega", "sony", "nec", "snk", "atari", "bandai", "microsoft", "commodore")
 
+/** Words people add to folder names ("SNES ROMs", "PS2 Games", "Roms - GBA") that don't name a console. */
+private val FILLER_WORDS = listOf("roms", "rom", "games", "game", "isos", "iso", "collection", "files", "library")
+
 private fun systemFromText(text: String): GameSystem? {
-    val t = normalise(text)
+    matchSystem(normalise(text))?.let { return it }
+    // Leave out notes in brackets, so "Sega CD (USA)" or "PS2 [ISOs]" still match.
+    val plain = text.replace(Regex("""\([^)]*\)|\[[^\]]*\]"""), " ")
+    // Try again without filler words, so "Sega 32X ROMs" still means the 32X.
+    var t = normalise(plain)
+    for (w in FILLER_WORDS) {
+        if (t.endsWith(w) && t.length > w.length) t = t.removeSuffix(w)
+        if (t.startsWith(w) && t.length > w.length) t = t.removePrefix(w)
+    }
+    return matchSystem(t)
+}
+
+private fun matchSystem(t: String): GameSystem? {
     if (t.isEmpty()) return null
     val bare = MAKERS.firstOrNull { t.startsWith(it) && t.length > it.length }?.let { t.removePrefix(it) }
     val id = FOLDER_NAMES.entries.firstOrNull { (_, names) -> t in names || (bare != null && bare in names) }?.key
