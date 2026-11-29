@@ -73,7 +73,7 @@ fun SettingsScreen(
         Triple("touch", "Touch controls", "Use the menus by touch, tap the button hints, or turn touch off"),
         Triple("screen", "Screen & game window", "Taco mode or full screen (Taco off), space the Taco covers, game window"),
         Triple("retroarch", "RetroArch games", "Picture position, menu and quit hotkeys, save states, resume"),
-        Triple("handhelds", "Handheld screens", "Real-hardware look and true size for Game Boy, Game Gear, Lynx and more"),
+        Triple("handhelds", "Screen looks", "Real handheld screens at true size, and old tube-TV looks for home consoles"),
         Triple("games", "Games & systems", "Game names, folders, rescan, which app each system uses"),
         Triple("look", "Look & start", "Where the app opens, home view, background, app icon"),
         Triple("pictures", "Console pictures", "Turn pictures off, change their order, add up to 10 of your own"),

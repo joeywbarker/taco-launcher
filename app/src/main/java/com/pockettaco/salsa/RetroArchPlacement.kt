@@ -111,7 +111,8 @@ object RetroArchPlacement {
         val full = ScreenMode.full.value
         if (full && layout == Layout.TALL) layout = Layout.AUTO
         val lookSpec = HardwareLooks.spec(system.id)
-        val lookMode = if (lookSpec != null) st.lookFor(system.id) else "own"
+        val tvSpec = HardwareLooks.tv(system.id)
+        val lookMode = if (lookSpec != null || tvSpec != null) st.lookFor(system.id) else "own"
         val coreName = HardwareLooks.coreName(intent.getStringExtra("LIBRETRO"))
         val gameName = file?.substringBeforeLast('.')
         val r = if (full) {
@@ -154,7 +155,15 @@ object RetroArchPlacement {
         // border around it. The box is centred on your game spot, and the game never goes
         // below the Taco's edge.
         var lookPreset: String? = null
+        var lookGlsl: String? = null
         var lookPlacement = ""
+        // Home consoles: the old-TV look. The picture goes where it always does; only the
+        // shader changes, and there's a GL version too, so RetroArch's video driver isn't changed.
+        if (tvSpec != null && lookMode == "taco") {
+            lookPreset = HardwareLooks.tvPreset(tvSpec.signal, glsl = false)
+            lookGlsl = HardwareLooks.tvPreset(tvSpec.signal, glsl = true)
+            lookPlacement = normalPlacement
+        }
         if (lookSpec != null && lookMode == "taco") {
             val free = if (full) h else h * (1f - st.coveredFraction)
             val ppm = HardwareLooks.pxPerMm(activity, minOf(screen.width(), screen.height()))
@@ -297,8 +306,8 @@ object RetroArchPlacement {
                 val doc = findOrCreate(activity, folder) ?: error("couldn't create the file")
                 // RetroArch looks for Taco Launcher's look next to this settings file, so it goes
                 // in the same folder. If it can't be put there, the game starts the usual way.
-                val lookDir = if (lookSpec != null) runCatching {
-                    HardwareLooks.place(activity, folder, coreName, gameName, lookPreset)
+                val lookDir = if (lookSpec != null || tvSpec != null) runCatching {
+                    HardwareLooks.place(activity, folder, coreName, gameName, lookPreset, lookGlsl)
                 }.getOrNull() else null
                 val finalText = text.replace(PLACEMENT, if (lookDir == null) normalPlacement else buildString {
                     append(lookPlacement)
