@@ -129,16 +129,16 @@ class Settings(context: Context) {
      */
     var raExtras: String
         get() {
-            // Nov 2026: settings you save in RetroArch for a core (Lynx shader, core options...)
-            // kept vanishing because "Controls" skipped them. Everyone moves to "Controls +
-            // settings" once; picking another option afterwards is kept.
-            if (!prefs.getBoolean("raExtrasV2", false)) {
-                prefs.edit().putString("raExtras", "all").putBoolean("raExtrasV2", true).apply()
-                return "all"
+            // Version 1.0.198 switched everyone to "all", which let EmuDeck's per-system extras
+            // (bezels, stretched picture) take over. Back to "remaps" once; handheld games with the
+            // real-hardware look use their own settings folder where your saved settings always load.
+            if (!prefs.getBoolean("raExtrasV3", false)) {
+                prefs.edit().putString("raExtras", "remaps").putBoolean("raExtrasV3", true).apply()
+                return "remaps"
             }
-            return prefs.getString("raExtras", null) ?: "all"
+            return prefs.getString("raExtras", null) ?: "remaps"
         }
-        set(v) = prefs.edit().putString("raExtras", v).putBoolean("raExtrasV2", true).apply()
+        set(v) = prefs.edit().putString("raExtras", v).putBoolean("raExtrasV3", true).apply()
 
     /**
      * The screen look for a handheld system in RetroArch: "taco" = Taco Launcher's real-hardware
