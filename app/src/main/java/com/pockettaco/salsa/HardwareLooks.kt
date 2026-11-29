@@ -1,0 +1,236 @@
+package com.pockettaco.salsa
+
+import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract
+
+/**
+ * "Real hardware" screen looks for handheld systems in RetroArch: the old LCD's colors, its
+ * pixel grid, a border that looks like the console around the screen, and the picture shown at
+ * the real console's screen size on your phone.
+ *
+ * How it reaches RetroArch: RetroArch looks for a saved shader (a "preset") for each game, in
+ * two places, in this order:
+ *   1. its own settings folder (where presets you save from RetroArch's menu go), then
+ *   2. the folder holding the settings file it was started with, which is Taco Launcher's file
+ *      in your games folder.
+ * Taco Launcher writes the look into place 2 as "<core name>/<game name>.slangp". So anything you
+ * save yourself in RetroArch (Shaders → Save → Core / Content Directory / Game preset) still wins
+ * and sticks, and every other game gets the real-hardware look.
+ *
+ * The shader files and pictures ship inside the app (assets/looks) and are copied once to
+ * "taco-looks" in that same games folder, because RetroArch can't read inside another app.
+ */
+object HardwareLooks {
+    /** Bump when anything in assets/looks changes, so phones get the new files. */
+    private const val ASSETS_VERSION = "1"
+    private const val ASSETS_DIR = "taco-looks"
+
+    /**
+     * One handheld's real screen. [widthMm] is the width of the lit picture on the real console
+     * (null: there is no real screen to match). [par] is how much wider than tall each pixel is.
+     */
+    data class Spec(
+        val id: String, val name: String, val widthMm: Float?, val nativeW: Int, val nativeH: Int,
+        val par: Float = 1f, val sizeNote: String,
+    ) {
+        val heightMm: Float? get() = widthMm?.let { it * nativeH / (nativeW * par) }
+    }
+
+    val SPECS = listOf(
+        Spec("gb", "Game Boy", 47f, 160, 144,
+            sizeNote = "47 × 43 mm (about 2.5 in across the corners). Bigger than the Game Boy Color's screen."),
+        Spec("gbc", "Game Boy Color", 44f, 160, 144,
+            sizeNote = "44 × 40 mm (about 2.3 in). A little smaller than the original Game Boy's 47 × 43 mm."),
+        Spec("gba", "Game Boy Advance", 61.2f, 240, 160,
+            sizeNote = "61.2 × 40.8 mm (2.9 in)."),
+        Spec("gg", "Game Gear", 65f, 160, 144, par = 1.2f,
+            sizeNote = "About 65 × 49 mm (3.2 in). Its pixels are a little wider than tall."),
+        Spec("lynx", "Atari Lynx", 75f, 160, 102,
+            sizeNote = "About 75 × 48 mm (3.5 in). Slightly wider than your phone, so it fills the width."),
+        Spec("ngp", "Neo Geo Pocket / Color", 49.7f, 160, 152,
+            sizeNote = "About 50 × 47 mm (2.7 in)."),
+        Spec("ws", "WonderSwan", 53.2f, 224, 144,
+            sizeNote = "About 53 × 34 mm (2.5 in)."),
+        Spec("wsc", "WonderSwan Color", 59.8f, 224, 144,
+            sizeNote = "About 60 × 38 mm (2.8 in)."),
+    )
+
+    fun spec(system: String) = SPECS.firstOrNull { it.id == system }
+
+    /** RetroArch's own name for each core (the folder it looks in for saved shaders). */
+    private val CORE_NAMES = mapOf(
+        "mgba" to "mGBA", "gambatte" to "Gambatte", "sameboy" to "SameBoy", "gearboy" to "Gearboy",
+        "vbam" to "VBA-M", "vba_next" to "VBA Next", "gpsp" to "gpSP", "tgbdual" to "TGB Dual",
+        "genesis_plus_gx" to "Genesis Plus GX", "picodrive" to "PicoDrive", "gearsystem" to "Gearsystem",
+        "smsplus" to "SMS Plus GX", "handy" to "Handy", "mednafen_lynx" to "Beetle Lynx", "holani" to "Holani",
+        "mednafen_ngp" to "Beetle NeoPop", "race" to "RACE", "mednafen_wswan" to "Beetle WonderSwan",
+    )
+
+    /** "real", "sharp" or "fill": how big the picture is. */
+    fun scale(spec: Spec, sizeMode: String, pxPerMm: Float, availW: Float, availH: Float): Float {
+        val fit = minOf(availW / (spec.nativeW * spec.par), availH / spec.nativeH)
+        val real = spec.widthMm?.let { it * pxPerMm / (spec.nativeW * spec.par) } ?: fit
+        return when (sizeMode) {
+            "fill" -> fit
+            "sharp" -> {
+                val whole = Math.round(minOf(real, fit)).toFloat()
+                (if (whole > fit) kotlin.math.floor(fit) else whole).coerceAtLeast(1f)
+            }
+            else -> minOf(real, fit)
+        }
+    }
+
+    /**
+     * Pixels per millimetre on this phone's screen. The Galaxy S26 Ultra's panel is 73.4 mm wide
+     * (6.9 in, 19.5:9); its short side in pixels covers exactly that, whatever resolution is set.
+     */
+    fun pxPerMm(context: Context, shortSidePx: Int): Float {
+        val model = android.os.Build.MODEL ?: ""
+        if (model.startsWith("SM-S948")) return shortSidePx / 73.4f
+        val m = context.resources.displayMetrics
+        val dpi = (m.xdpi + m.ydpi) / 2f
+        val use = if (dpi in 150f..900f) dpi else m.densityDpi.toFloat()
+        // displayMetrics can describe a different resolution from the one RetroArch draws at.
+        val metricsShort = minOf(m.widthPixels, m.heightPixels).takeIf { it > 0 } ?: shortSidePx
+        return use / 25.4f * shortSidePx / metricsShort
+    }
+
+    private fun f(v: Float) = String.format(java.util.Locale.US, "%.4f", v)
+
+    /** The shader preset text for [spec] at picture size [s] (times the console's own pixels). */
+    fun presetText(spec: Spec, s: Float): String {
+        val a = "../$ASSETS_DIR/"
+        val sb = StringBuilder("# Written by Taco Launcher: ${spec.name} real-hardware look.\n" +
+            "# Save your own shader in RetroArch (Shaders → Save) and yours is used instead.\n")
+        fun gridAndBorder(first: Int, border: String, grid: Float, extraParams: List<String>, extraValues: String) {
+            sb.append("shaders = \"${first + 2}\"\n")
+            sb.append("shader$first = \"${a}shaders/lcd-grid.slang\"\nfilter_linear$first = \"false\"\nscale_type$first = \"viewport\"\n")
+            val b = first + 1
+            sb.append("shader$b = \"${a}shaders/gb-pass-5.slang\"\nfilter_linear$b = \"true\"\n")
+            sb.append("parameters = \"").append((listOf("video_scale", "PAR", "GRID_STRENGTH") + extraParams).joinToString(";")).append("\"\n")
+            sb.append("video_scale = \"${f(s)}\"\nPAR = \"${f(spec.par)}\"\nGRID_STRENGTH = \"${f(grid)}\"\n")
+            sb.append(extraValues)
+            sb.append("textures = \"BORDER\"\nBORDER = \"${a}images/$border\"\nBORDER_linear = \"true\"\n")
+            sb.append("BORDER_wrap_mode = \"clamp_to_border\"\nBORDER_mipmap = \"false\"\n")
+        }
+        fun ghost(i: Int) = "shader$i = \"${a}shaders/feedback.slang\"\nfilter_linear$i = \"false\"\n"
+        fun color(i: Int, file: String) = "shader$i = \"${a}shaders/$file\"\nfilter_linear$i = \"false\"\n"
+        /** Ghosting + LCD colors (taco-screen) + grid + border. */
+        fun lcd(border: String, grid: Float, mix: Float, sat: Float, bright: Float, black: Float,
+                tint: Triple<Float, Float, Float> = Triple(1f, 1f, 1f)) {
+            sb.append(ghost(0)).append(color(1, "taco-screen.slang"))
+            gridAndBorder(2, border, grid,
+                listOf("mixfactor", "ts_saturation", "ts_brightness", "ts_black", "ts_tint_r", "ts_tint_g", "ts_tint_b"),
+                "mixfactor = \"${f(mix)}\"\nts_saturation = \"${f(sat)}\"\nts_brightness = \"${f(bright)}\"\n" +
+                    "ts_black = \"${f(black)}\"\nts_tint_r = \"${f(tint.first)}\"\nts_tint_g = \"${f(tint.second)}\"\n" +
+                    "ts_tint_b = \"${f(tint.third)}\"\n")
+        }
+        when (spec.id) {
+            // The original Game Boy: the green dot-matrix screen with its soft shadows (libretro's
+            // console-border "dmg" look).
+            "gb" -> {
+                sb.append("shaders = \"6\"\n")
+                sb.append("shader0 = \"${a}shaders/gb-pass0.slang\"\nfilter_linear0 = \"false\"\nscale_type0 = \"viewport\"\nscale0 = \"1.0\"\nalias0 = \"PASS0\"\n")
+                sb.append("shader1 = \"${a}shaders/gb-pass1.slang\"\nalias1 = \"ConsoleBorderGameBoyDotMatrixAlphaBlend\"\nfilter_linear1 = \"false\"\nscale_type1 = \"source\"\nscale1 = \"1.0\"\n")
+                sb.append("shader2 = \"${a}shaders/gb-pass2.slang\"\nfilter_linear2 = \"false\"\nscale_type2 = \"source\"\nscale2 = \"1.0\"\nalias2 = \"PASS2\"\n")
+                sb.append("shader3 = \"${a}shaders/gb-pass3.slang\"\nfilter_linear3 = \"false\"\nscale_type3 = \"source\"\nscale3 = \"1.0\"\nalias3 = \"PASS3\"\n")
+                sb.append("shader4 = \"${a}shaders/gb-pass4.slang\"\nfilter_linear4 = \"false\"\nscale_type4 = \"source\"\nscale4 = \"1.0\"\nalias4 = \"PASS4\"\n")
+                sb.append("shader5 = \"${a}shaders/gb-pass-5.slang\"\nfilter_linear5 = \"true\"\n")
+                sb.append("parameters = \"video_scale\"\nvideo_scale = \"${f(s)}\"\n")
+                sb.append("textures = \"COLOR_PALETTE;BACKGROUND;BORDER\"\n")
+                sb.append("COLOR_PALETTE = \"${a}images/dmg-palette.png\"\nCOLOR_PALETTE_linear = \"false\"\n")
+                sb.append("BACKGROUND = \"${a}images/dmg-background.png\"\nBACKGROUND_linear = \"true\"\n")
+                sb.append("BORDER = \"${a}images/dmg-border-square-4x.png\"\nBORDER_linear = \"true\"\n")
+            }
+            // Game Boy Color / Advance: libretro's console-border looks (the LCD's real colors,
+            // a little ghosting, the pixel grid and the console's border).
+            "gbc", "gba" -> {
+                sb.append(ghost(0)).append(color(1, if (spec.id == "gbc") "gbc-color.slang" else "gba-color.slang"))
+                gridAndBorder(2, if (spec.id == "gbc") "color-border-square-4x.png" else "gba-border-square-4x.png",
+                    0.15f, listOf("mixfactor"), "mixfactor = \"0.50\"\n")
+            }
+            // Backlit, low-contrast colour LCD with a little smearing.
+            "gg" -> lcd("gg-border-square-4x.png", 0.10f, 0.40f, 0.90f, 0.95f, 0.06f, Triple(0.98f, 1f, 1.02f))
+            // Backlit LCD: grey blacks, slightly cool, noticeable ghosting.
+            "lynx" -> lcd("lynx-border-square-4x.png", 0.15f, 0.55f, 0.85f, 0.95f, 0.08f, Triple(0.96f, 1f, 1.04f))
+            // Unlit reflective screen: dimmer, softer colours.
+            "ngp" -> lcd("ngpc-border-square-4x.png", 0.12f, 0.30f, 0.80f, 0.90f, 0.07f)
+            // Grey-green unlit LCD with heavy ghosting.
+            "ws" -> lcd("ws-border-square-4x.png", 0.15f, 0.60f, 0.0f, 0.88f, 0.12f, Triple(0.93f, 0.98f, 0.86f))
+            "wsc" -> lcd("wsc-border-square-4x.png", 0.15f, 0.45f, 0.75f, 0.85f, 0.08f)
+        }
+        return sb.toString()
+    }
+
+    /** Library name RetroArch uses for the core in [intent], or null if we don't know it. */
+    fun coreName(libretroPath: String?): String? {
+        val id = libretroPath?.substringAfterLast('/')?.removeSuffix("_libretro_android.so") ?: return null
+        return CORE_NAMES[id]
+    }
+
+    /**
+     * Puts the look in place for one game, or takes Taco Launcher's look away for it.
+     * [preset] null removes it. Returns true when the look is in place.
+     */
+    fun place(context: Context, tree: Uri, coreName: String, gameName: String, preset: String?): Boolean {
+        val resolver = context.contentResolver
+        val root = DocumentsContract.getTreeDocumentId(tree)
+        val fileName = "$gameName.slangp"
+        if (preset == null) {
+            val dir = findChild(context, tree, root, coreName) ?: return false
+            findChild(context, tree, dir, fileName)?.let {
+                runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, it)) }
+            }
+            return false
+        }
+        if (!installAssets(context, tree, root)) return false
+        val dir = dirOf(context, tree, root, coreName) ?: return false
+        val doc = fileOf(context, tree, dir, fileName) ?: return false
+        resolver.openOutputStream(doc, "wt")?.use { it.write(preset.toByteArray()) } ?: return false
+        return true
+    }
+
+    /** Copies assets/looks to "taco-looks" in the games folder, once per app version of them. */
+    private fun installAssets(context: Context, tree: Uri, root: String): Boolean = runCatching {
+        val resolver = context.contentResolver
+        val base = dirOf(context, tree, root, ASSETS_DIR) ?: return false
+        findChild(context, tree, base, "version.txt")?.let { id ->
+            val have = resolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, id))
+                ?.use { it.readBytes().toString(Charsets.UTF_8).trim() }
+            if (have == ASSETS_VERSION) return true
+        }
+        for (sub in listOf("shaders", "images")) {
+            val dir = dirOf(context, tree, base, sub) ?: return false
+            for (name in context.assets.list("looks/$sub").orEmpty()) {
+                val doc = fileOf(context, tree, dir, name) ?: return false
+                context.assets.open("looks/$sub/$name").use { input ->
+                    resolver.openOutputStream(doc, "wt")?.use { input.copyTo(it) } ?: return false
+                }
+            }
+        }
+        val v = fileOf(context, tree, base, "version.txt") ?: return false
+        resolver.openOutputStream(v, "wt")?.use { it.write(ASSETS_VERSION.toByteArray()) }
+        true
+    }.getOrDefault(false)
+
+    private fun findChild(context: Context, tree: Uri, parentId: String, name: String): String? {
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
+        context.contentResolver.query(children, arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+        ), null, null, null)?.use { c ->
+            while (c.moveToNext()) if (c.getString(1) == name) return c.getString(0)
+        }
+        return null
+    }
+
+    private fun dirOf(context: Context, tree: Uri, parentId: String, name: String): String? =
+        findChild(context, tree, parentId, name) ?: DocumentsContract.createDocument(context.contentResolver,
+            DocumentsContract.buildDocumentUriUsingTree(tree, parentId), DocumentsContract.Document.MIME_TYPE_DIR, name)
+            ?.let { DocumentsContract.getDocumentId(it) }
+
+    private fun fileOf(context: Context, tree: Uri, parentId: String, name: String): Uri? =
+        findChild(context, tree, parentId, name)?.let { DocumentsContract.buildDocumentUriUsingTree(tree, it) }
+            ?: DocumentsContract.createDocument(context.contentResolver,
+                DocumentsContract.buildDocumentUriUsingTree(tree, parentId), "application/octet-stream", name)
+}
