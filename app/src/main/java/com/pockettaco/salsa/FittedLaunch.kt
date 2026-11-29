@@ -87,6 +87,46 @@ val SCREEN_SHAPES = mapOf(
     "ws" to 14f / 9f, "wsc" to 14f / 9f, "lynx" to 160f / 102f, "neogeo" to 4f / 3f, "arcade" to 4f / 3f,
 )
 
+/** Each console's real picture size in pixels, for the "Sharp pixels" game picture. */
+val NATIVE_RES: Map<String, Pair<Int, Int>> = mapOf(
+    "gb" to (160 to 144), "gbc" to (160 to 144), "gba" to (240 to 160), "gg" to (160 to 144),
+    "ngp" to (160 to 152), "lynx" to (160 to 102), "ws" to (224 to 144), "wsc" to (224 to 144),
+    "pokemini" to (96 to 64), "virtualboy" to (384 to 224),
+    "nes" to (256 to 240), "fds" to (256 to 240), "snes" to (256 to 224), "genesis" to (320 to 224),
+    "segacd" to (320 to 224), "sega32x" to (320 to 224), "sms" to (256 to 192), "sg1000" to (256 to 192),
+    "pce" to (256 to 224), "pcecd" to (256 to 224), "neogeo" to (320 to 224),
+    "colecovision" to (256 to 192), "msx" to (256 to 192), "n64" to (320 to 240), "psx" to (320 to 240),
+    "nds" to (256 to 384),
+)
+
+/**
+ * Where RetroArch draws the game inside [region] (pixels), as set in Setup → Game picture.
+ * [position] 0 puts it at the top of the region, 1 at the bottom (on the Taco Line).
+ * "stretch" fills the region, "pixel" uses a whole-number size of [native] ([pixelScale] times,
+ * 0 = the largest that fits), anything else keeps the game's [shape].
+ */
+fun pictureInRegion(
+    region: android.graphics.RectF, position: Float, mode: String, pixelScale: Int,
+    shape: Float, native: Pair<Int, Int>?,
+): android.graphics.RectF {
+    val rw = region.width()
+    val rh = region.height()
+    var pw: Float
+    var ph: Float
+    if (mode == "stretch") {
+        pw = rw; ph = rh
+    } else if (mode == "pixel" && native != null && native.first <= rw && native.second <= rh) {
+        val most = minOf(rw / native.first, rh / native.second).toInt().coerceAtLeast(1)
+        val k = if (pixelScale <= 0) most else minOf(pixelScale, most)
+        pw = native.first * k.toFloat(); ph = native.second * k.toFloat()
+    } else {
+        ph = minOf(rh, rw / shape); pw = ph * shape
+    }
+    val left = region.left + (rw - pw) / 2f
+    val top = region.top + (rh - ph) * position.coerceIn(0f, 1f)
+    return android.graphics.RectF(left, top, left + pw, top + ph)
+}
+
 /**
  * Where the game window goes. It always stays in the space above the Taco;
  * [Settings.windowPosition] slides it from the top of that space (0) down to

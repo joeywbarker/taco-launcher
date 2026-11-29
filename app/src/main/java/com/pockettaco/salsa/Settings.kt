@@ -6,6 +6,7 @@ import android.net.Uri
 /** Small saved preferences. Plain SharedPreferences keeps things simple. */
 class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("taco", Context.MODE_PRIVATE)
+    private val appContext: Context = context.applicationContext
 
     /**
      * A first guess at how much of this phone's screen the Taco covers. The Taco hides about
@@ -31,18 +32,32 @@ class Settings(context: Context) {
      */
     var setupDone: Boolean
         get() {
+            val install = installStamp(appContext)
             if (!prefs.contains("setupDone")) {
-                val existing = prefs.all.isNotEmpty()
+                // Only an update from an older version counts as "already set up". A fresh
+                // install never does, even if something wrote a setting before this was read.
+                val existing = !isFreshInstall(appContext) && prefs.all.isNotEmpty()
                 prefs.edit().apply {
                     // Keep the screen split an existing user has always had.
                     if (existing && !prefs.contains("covered")) putFloat("covered", 0.40f)
                     putBoolean("setupDone", existing)
+                    if (existing) putLong("setupInstall", install)
                 }.apply()
                 return existing
             }
-            return prefs.getBoolean("setupDone", false)
+            if (!prefs.getBoolean("setupDone", false)) return false
+            val stamp = prefs.getLong("setupInstall", 0L)
+            if (stamp == install) return true
+            // Set up before this check existed, and updated since: keep it as it is.
+            if (stamp == 0L && !isFreshInstall(appContext)) {
+                prefs.edit().putLong("setupInstall", install).apply(); return true
+            }
+            // "Done" was carried over from another install (a phone backup or a copy of the old
+            // app's data): this install hasn't been set up, so the setup opens.
+            prefs.edit().putBoolean("setupDone", false).apply()
+            return false
         }
-        set(v) = prefs.edit().putBoolean("setupDone", v).apply()
+        set(v) = prefs.edit().putBoolean("setupDone", v).putLong("setupInstall", installStamp(appContext)).apply()
 
     /** Treat any gamepad as a Taco (handy if the name ever changes). */
     var anyGamepadCounts: Boolean
@@ -199,6 +214,20 @@ class Settings(context: Context) {
     var windowHeight: Float
         get() = prefs.getFloat("windowHeight", (1f - coveredFraction).coerceIn(0.2f, 1f))
         set(v) = prefs.edit().putFloat("windowHeight", v.coerceIn(0.2f, 1f)).apply()
+
+    /**
+     * How RetroArch fills the game area (Setup → Game picture): "aspect" keeps the game's own
+     * shape, "stretch" fills the whole area, "pixel" uses a whole-number size of the console's
+     * real resolution (sharpest pixels).
+     */
+    var raScaleMode: String
+        get() = prefs.getString("raScaleMode", "aspect") ?: "aspect"
+        set(v) = prefs.edit().putString("raScaleMode", v).apply()
+
+    /** For "pixel": how many times the console's resolution (0 = the largest that fits). */
+    var raPixelScale: Int
+        get() = prefs.getInt("raPixelScale", 0)
+        set(v) = prefs.edit().putInt("raPixelScale", v.coerceIn(0, 8)).apply()
 
     /** Where the game window sits in the space above the Taco: 0 = top, 1 = just above the Taco. */
     var windowPosition: Float
@@ -375,3 +404,14 @@ enum class TacoButton(val label: String, val defaultCode: Int) {
     START("Start", android.view.KeyEvent.KEYCODE_BUTTON_START),
     HOME("Home", android.view.KeyEvent.KEYCODE_BUTTON_MODE),
 }
+
+/** When this copy of Taco Launcher was installed (stays the same through updates). */
+fun installStamp(context: Context): Long = runCatching {
+    context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
+}.getOrDefault(0L)
+
+/** True when Taco Launcher was installed fresh and never updated since. */
+fun isFreshInstall(context: Context): Boolean = runCatching {
+    val info = context.packageManager.getPackageInfo(context.packageName, 0)
+    info.firstInstallTime == info.lastUpdateTime
+}.getOrDefault(false)

@@ -120,11 +120,24 @@ object RetroArchPlacement {
             val top = if (layout == Layout.TOP) 0f else (h - picH) / 2f
             android.graphics.RectF(0f, top / h, 1f, (top + picH) / h)
         } else pictureRect(layout, w, h, activity.settings.coveredFraction, spot.exactCenterY(), shape)
+        // Setup → Game picture: your own game area (or a fill mode other than the game's shape).
+        // Placed as an exact box inside the area, against the top or the Taco Line.
+        val custom: android.graphics.RectF? =
+            if (!full && layout == Layout.AUTO && (!st.autoFitGame || st.raScaleMode != "aspect"))
+                pictureInRegion(android.graphics.RectF(spot), st.windowPosition, st.raScaleMode, st.raPixelScale,
+                    shape, NATIVE_RES[system.id])
+            else null
         fun f(v: Float) = String.format(java.util.Locale.US, "%.6f", v)
         // Where the picture goes, the usual way (no real-hardware look).
         val normalPlacement = buildString {
             append("video_scale_integer = \"false\"\n")
-            if (layout == Layout.TALL) {
+            if (custom != null) {
+                append("aspect_ratio_index = \"23\"\n")
+                append("custom_viewport_x = \"").append(custom.left.toInt()).append("\"\n")
+                append("custom_viewport_y = \"").append(custom.top.toInt()).append("\"\n")
+                append("custom_viewport_width = \"").append(custom.width().toInt()).append("\"\n")
+                append("custom_viewport_height = \"").append(custom.height().toInt()).append("\"\n")
+            } else if (layout == Layout.TALL) {
                 // An exact box: RetroArch's "custom" picture size (number 23 in its list).
                 append("aspect_ratio_index = \"23\"\n")
                 append("custom_viewport_x = \"").append((r.left * w).toInt()).append("\"\n")
@@ -174,7 +187,8 @@ object RetroArchPlacement {
                 layout == Layout.TOP -> gameH / 2f
                 // A small gap above the Taco's edge: the Taco's frame can hide a few pixels more
                 // than the covered share says, which cut off the Lynx's bottom row.
-                else -> spot.exactCenterY().coerceIn(gameH / 2f,
+                else -> (if (st.autoFitGame) spot.exactCenterY()
+                    else spot.top + gameH / 2f + (spot.height() - gameH).coerceAtLeast(0f) * st.windowPosition).coerceIn(gameH / 2f,
                     (free - gameH / 2f - h * 0.02f).coerceAtLeast(gameH / 2f))
             }
             // The box ends at the Taco's edge at most, so RetroArch's menu (drawn in the same

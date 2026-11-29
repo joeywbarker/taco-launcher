@@ -42,6 +42,8 @@ fun LauncherRoot(activity: MainActivity) {
     // Settings → Adjust Taco Line: the line screen on its own.
     var adjustingLine by remember { mutableStateOf(false) }
     var lineBefore by remember { mutableFloatStateOf(0f) }
+    // Settings → Game picture: the RetroArch game picture screen on its own.
+    var adjustingPicture by remember { mutableStateOf(false) }
     // The intro plays on a fresh start and each time the Taco is attached (not when you come
     // back from a game). It's decided before drawing, so the menus never flash first.
     // The menus load underneath while it plays, so there's no wait after it.
@@ -116,6 +118,7 @@ fun LauncherRoot(activity: MainActivity) {
                             onRescan = { rescanKey++ },
                             onClose = { showSettings = false },
                             onAdjustLine = { lineBefore = covered; adjustingLine = true },
+                            onAdjustPicture = { adjustingPicture = true },
                         )
                     }
                     (taco || fullScreen) && activity.gameWindowOpen.value -> Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -139,6 +142,11 @@ fun LauncherRoot(activity: MainActivity) {
                 onChange = { covered = it; activity.settings.coveredFraction = it },
                 saveLabel = "Save", onSave = { adjustingLine = false },
                 onBack = { covered = lineBefore; activity.settings.coveredFraction = lineBefore; adjustingLine = false },
+            )
+            // Back leaves everything as it was (it only saves on Save).
+            if (mounted && setupDone && adjustingPicture) GamePictureStep(
+                activity, covered, saveLabel = "Save",
+                onSave = { adjustingPicture = false }, onBack = { adjustingPicture = false },
             )
             if (!splashGone) {
                 TacoLayout(covered = if (tacoOn) coveredNow else 0f, tacoName = tacoName, sidePadding = full) {

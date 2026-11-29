@@ -69,6 +69,8 @@ object Backup {
                 }
             }
             edit.putBoolean("setupDone", true)
+            // Restored on purpose, so this install counts as set up (see Settings.setupDone).
+            edit.putLong("setupInstall", installStamp(context))
             edit.commit()
         }
         files.forEach { (path, bytes) ->

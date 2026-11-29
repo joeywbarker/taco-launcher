@@ -49,6 +49,7 @@ fun SettingsScreen(
     onRescan: () -> Unit,
     onClose: () -> Unit,
     onAdjustLine: () -> Unit = {},
+    onAdjustPicture: () -> Unit = {},
 ) {
     var anyPad by remember { mutableStateOf(activity.settings.anyGamepadCounts) }
     var openOnConnect by remember { mutableStateOf(activity.settings.openOnConnect) }
@@ -70,7 +71,7 @@ fun SettingsScreen(
         onDispose { if (activity.onBackRequest === handler) activity.onBackRequest = null }
     }
     val pages = listOf(
-        Triple("check", "Setup", "Run setup again, Taco Line, RetroArch and cores test, and anything missing"),
+        Triple("check", "Setup", "Run setup again, Taco Line, game picture, RetroArch and cores test, and anything missing"),
         Triple("controller", "Controller & buttons", "A and B, button mapping, auto-open, detection"),
         Triple("touch", "Touch controls", "Use the menus by touch, tap the button hints, or turn touch off"),
         Triple("screen", "Screen & game window", "Taco mode or full screen (Taco off), space the Taco covers, game window"),
@@ -147,6 +148,8 @@ fun SettingsScreen(
             Text("Taco Line: the bottom ${(covered * 100).toInt()}% of the screen is kept for the Taco", color = Color.White)
             GameCard("Adjust Taco Line", "Drag a line to the top edge of your Taco. Every game and menu stays above it. " +
                 "Takes effect right away.", SETTINGS_LOOK, tile = "📏") { onAdjustLine() }
+            GameCard("RetroArch game picture", "Height, Anchor to Top or Bottom, and how the game fills the area. " +
+                "Applies from the next game you start.", SETTINGS_LOOK, tile = "🎮") { onAdjustPicture() }
             GameWindowSection(activity, covered)
             GameCard("Run the first-time setup again", "Taco Line, games folder and RetroArch check, step by step",
                 SETTINGS_LOOK, tile = "🧭") { activity.settings.setupDone = false; activity.recreate() }
@@ -223,6 +226,9 @@ fun SettingsScreen(
                 }
                 GameCard("Adjust Taco Line", "Drag a line to the top edge of your Taco. Every game and menu stays above it. " +
                     "Takes effect right away.", SETTINGS_LOOK, tile = "📏") { onAdjustLine() }
+                GameCard("RetroArch game picture", "Where games sit above the Taco Line: height, Anchor to Top or Bottom, and " +
+                    "Keep shape, Stretch to fill or Sharp pixels. Applies from the next game you start.",
+                    SETTINGS_LOOK, tile = "🎮") { onAdjustPicture() }
                 SettingHeader("RetroArch and cores", "Test each console once. If a game doesn't play, it shows how to get " +
                     "the missing core inside RetroArch.")
                 val library = remember { loadLibrary(activity) }
