@@ -34,6 +34,7 @@ import com.pockettaco.salsa.saveMappings
 import com.pockettaco.salsa.FocusKick
 import com.pockettaco.salsa.GameNames
 import com.pockettaco.salsa.MainActivity
+import com.pockettaco.salsa.loadLibrary
 import com.pockettaco.salsa.currentAppIcon
 import com.pockettaco.salsa.setAppIcon
 import com.pockettaco.salsa.canAppearOnTop
@@ -47,6 +48,7 @@ fun SettingsScreen(
     onPickFolder: () -> Unit,
     onRescan: () -> Unit,
     onClose: () -> Unit,
+    onAdjustLine: () -> Unit = {},
 ) {
     var anyPad by remember { mutableStateOf(activity.settings.anyGamepadCounts) }
     var openOnConnect by remember { mutableStateOf(activity.settings.openOnConnect) }
@@ -68,7 +70,7 @@ fun SettingsScreen(
         onDispose { if (activity.onBackRequest === handler) activity.onBackRequest = null }
     }
     val pages = listOf(
-        Triple("check", "Setup check", "Spot anything missing (emulator, hotkeys, home app) and fix it"),
+        Triple("check", "Setup", "Run setup again, Taco Line, RetroArch and cores test, and anything missing"),
         Triple("controller", "Controller & buttons", "A and B, button mapping, auto-open, detection"),
         Triple("touch", "Touch controls", "Use the menus by touch, tap the button hints, or turn touch off"),
         Triple("screen", "Screen & game window", "Taco mode or full screen (Taco off), space the Taco covers, game window"),
@@ -142,11 +144,12 @@ fun SettingsScreen(
             "screen" -> {
             ScreenModeSection(activity)
             SettingHeader("Taco mode", "How Taco Launcher keeps clear of the Pocket Taco while it's clipped on.")
-            Text("Screen covered by the Pocket Taco: ${(covered * 100).toInt()}%", color = Color.White)
-            Slider(value = covered, onValueChange = onCoveredChange, valueRange = 0f..0.6f, steps = 11)
+            Text("Taco Line: the bottom ${(covered * 100).toInt()}% of the screen is kept for the Taco", color = Color.White)
+            GameCard("Adjust Taco Line", "Drag a line to the top edge of your Taco. Every game and menu stays above it. " +
+                "Takes effect right away.", SETTINGS_LOOK, tile = "📏") { onAdjustLine() }
             GameWindowSection(activity, covered)
-            GameCard("Run the first-time setup again", "Walks you through the Taco's space with a live preview",
-                SETTINGS_LOOK, tile = "📏") { activity.settings.setupDone = false; activity.recreate() }
+            GameCard("Run the first-time setup again", "Taco Line, games folder and RetroArch check, step by step",
+                SETTINGS_LOOK, tile = "🧭") { activity.settings.setupDone = false; activity.recreate() }
 
             SettingSwitch("Fit emulators above the Pocket Taco",
                 "Other emulators open in a pop-up window sized to the free part of the screen, so nothing hides behind the Taco. " +
@@ -212,7 +215,21 @@ fun SettingsScreen(
             "touch" -> TouchControlsSection(activity)
             "retroarch" -> RetroArchGamesSection(activity)
             "handhelds" -> HandheldScreensSection(activity)
-            "check" -> SetupCheckSection(activity, onPickFolder)
+            "check" -> {
+                SettingHeader("Setup", "The first-time setup, and the one setting that differs from phone to phone.")
+                GameCard("Run the first-time setup again", "Taco Line, games folder and RetroArch check, step by step. " +
+                    "Your other settings are kept. Restarts Taco Launcher.", SETTINGS_LOOK, tile = "🧭") {
+                    activity.settings.setupDone = false; activity.recreate()
+                }
+                GameCard("Adjust Taco Line", "Drag a line to the top edge of your Taco. Every game and menu stays above it. " +
+                    "Takes effect right away.", SETTINGS_LOOK, tile = "📏") { onAdjustLine() }
+                SettingHeader("RetroArch and cores", "Test each console once. If a game doesn't play, it shows how to get " +
+                    "the missing core inside RetroArch.")
+                val library = remember { loadLibrary(activity) }
+                RetroArchCheckSection(activity, library)
+                SettingHeader("Everything else", "Home app, hotkeys, games folder and permissions.")
+                SetupCheckSection(activity, onPickFolder)
+            }
             "backup" -> BackupSection(activity)
             "about" -> AboutSection(activity)
         }

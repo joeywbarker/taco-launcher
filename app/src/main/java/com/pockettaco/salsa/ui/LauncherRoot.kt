@@ -39,6 +39,9 @@ fun LauncherRoot(activity: MainActivity) {
     var rescanKey by remember { mutableIntStateOf(0) }
     var showSettings by remember { mutableStateOf(false) }
     var setupDone by remember { mutableStateOf(activity.settings.setupDone) }
+    // Settings → Adjust Taco Line: the line screen on its own.
+    var adjustingLine by remember { mutableStateOf(false) }
+    var lineBefore by remember { mutableFloatStateOf(0f) }
     // The intro plays on a fresh start and each time the Taco is attached (not when you come
     // back from a game). It's decided before drawing, so the menus never flash first.
     // The menus load underneath while it plays, so there's no wait after it.
@@ -95,6 +98,8 @@ fun LauncherRoot(activity: MainActivity) {
                 activity, covered,
                 onCoveredChange = { covered = it; activity.settings.coveredFraction = it },
                 hasFolder = romFolder != null,
+                scanState = scanState,
+                library = library,
                 onPickFolder = { picker.launch(null) },
                 onDone = { activity.settings.setupDone = true; setupDone = true; activity.updateScreenMode() },
             ) else if (mounted) AnimatedContent(
@@ -110,6 +115,7 @@ fun LauncherRoot(activity: MainActivity) {
                             onPickFolder = { picker.launch(null) },
                             onRescan = { rescanKey++ },
                             onClose = { showSettings = false },
+                            onAdjustLine = { lineBefore = covered; adjustingLine = true },
                         )
                     }
                     (taco || fullScreen) && activity.gameWindowOpen.value -> Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -127,6 +133,13 @@ fun LauncherRoot(activity: MainActivity) {
                     else -> NormalLayout(activity, onOpenSettings = { showSettings = true })
                 }
             }
+            // Over Settings, so Back returns to the same Settings page. Back undoes the change.
+            if (mounted && setupDone && adjustingLine) TacoLineCalibrator(
+                activity, covered,
+                onChange = { covered = it; activity.settings.coveredFraction = it },
+                saveLabel = "Save", onSave = { adjustingLine = false },
+                onBack = { covered = lineBefore; activity.settings.coveredFraction = lineBefore; adjustingLine = false },
+            )
             if (!splashGone) {
                 TacoLayout(covered = if (tacoOn) coveredNow else 0f, tacoName = tacoName, sidePadding = full) {
                     key(splashWanted) {

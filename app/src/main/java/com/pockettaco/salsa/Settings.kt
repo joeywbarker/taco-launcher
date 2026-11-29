@@ -17,13 +17,13 @@ class Settings(context: Context) {
         val tallPx = maxOf(m.heightPixels, m.widthPixels).toFloat()
         val dpi = if (m.heightPixels >= m.widthPixels) m.ydpi else m.xdpi
         val tallCm = tallPx / dpi * 2.54f
-        if (tallCm in 8f..30f) (6.3f / tallCm).coerceIn(0.25f, 0.6f) else 0.40f
+        if (tallCm in 8f..30f) (6.3f / tallCm).coerceIn(0.25f, 0.75f) else 0.40f
     }.getOrDefault(0.40f)
 
-    /** How much of the screen bottom the Taco covers, 0.0 to 0.6. */
+    /** How much of the screen bottom the Taco covers (the Taco Line), 0.0 to 0.75 of the full screen height. */
     var coveredFraction: Float
         get() = prefs.getFloat("covered", guessedCover)
-        set(v) = prefs.edit().putFloat("covered", v.coerceIn(0f, 0.6f)).apply()
+        set(v) = prefs.edit().putFloat("covered", v.coerceIn(0f, 0.75f)).apply()
 
     /**
      * False until the first-run setup is finished (or skipped). Someone updating from an older

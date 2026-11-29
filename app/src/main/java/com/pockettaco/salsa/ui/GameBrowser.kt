@@ -715,6 +715,13 @@ private fun isRetroArch(e: Emulator) = e.pkg.startsWith("com.retroarch") || "ret
 
 private var warnedHotkeysOff = false
 
+/** Starts [game] the usual way (its own emulator, else its system's). Used by the setup check's Test buttons. */
+fun playGameNow(activity: MainActivity, game: Game) {
+    val installed = installedEmulators(activity)
+    launchGame(activity, game.system, emulatorForGame(activity, game, installed),
+        emulatorChoices(activity, game.system, installed), game)
+}
+
 private fun launchGame(activity: MainActivity, system: GameSystem, emu: Emulator?, choices: List<Emulator>, game: Game) {
     // Hotkeys (Select + Start, Select + B...) need the button helper switched on in Android's
     // Accessibility settings. Android can switch it off by itself, so say so once.
