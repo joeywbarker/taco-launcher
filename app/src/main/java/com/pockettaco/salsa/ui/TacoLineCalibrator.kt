@@ -56,6 +56,8 @@ fun TacoLineCalibrator(
     val save: () -> Unit = { change(now); saveRaw() }
     val back by rememberUpdatedState(onBack)
     var heightPx by remember { mutableIntStateOf(0) }
+    // The line and its handle glow together while either is being moved.
+    var active by remember { mutableStateOf(false) }
     fun moveBy(px: Float) {
         val h = heightPx.takeIf { it > 0 } ?: return
         // Dragging down = less screen hidden.
@@ -67,6 +69,8 @@ fun TacoLineCalibrator(
         val st = activity.settings
         val keys: (KeyEvent) -> Unit = { e ->
             val step = with(density) { 1.dp.toPx() } * (1 + e.repeatCount.coerceAtMost(8))
+            if (e.keyCode == KeyEvent.KEYCODE_DPAD_UP || e.keyCode == KeyEvent.KEYCODE_DPAD_DOWN)
+                active = e.action == KeyEvent.ACTION_DOWN
             when {
                 e.action == KeyEvent.ACTION_DOWN && e.keyCode == KeyEvent.KEYCODE_DPAD_UP -> moveBy(-step)
                 e.action == KeyEvent.ACTION_DOWN && e.keyCode == KeyEvent.KEYCODE_DPAD_DOWN -> moveBy(step)
@@ -83,7 +87,11 @@ fun TacoLineCalibrator(
     Box(
         Modifier.fillMaxSize().background(Color(0xFF101014))
             .onSizeChanged { heightPx = it.height }
-            .pointerInput(Unit) { detectVerticalDragGestures { _, dy -> moveBy(dy) } },
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onDragStart = { active = true }, onDragEnd = { active = false }, onDragCancel = { active = false },
+                ) { _, dy -> moveBy(dy) }
+            },
     ) {
         Column(Modifier.fillMaxSize()) {
             // Above the line: what you can see.
@@ -109,17 +117,15 @@ fun TacoLineCalibrator(
                         OutlinedButton(onClick = { moveBy(with(density) { 2.dp.toPx() }) }) { Text("▼") }
                     }
                 }
-                // A Game Boy-sized sample sitting just above the line: where a game would land.
-                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.BottomCenter) {
-                    Box(
-                        Modifier.padding(bottom = 10.dp).fillMaxWidth(0.55f).aspectRatio(160f / 144f)
-                            .background(Color(0xFF9BBC0F), RoundedCornerShape(4.dp))
-                            .border(3.dp, Color(0xFF306230), RoundedCornerShape(4.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text("Your game\nlands here", color = Color(0xFF0F380F), fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center, fontSize = 14.sp)
-                    }
+                // The space your Taco Launcher menu gets: everything above the line.
+                Box(
+                    Modifier.fillMaxWidth().weight(1f).padding(start = 12.dp, end = 12.dp, bottom = 14.dp)
+                        .border(2.dp, Color(0xFF4CFF9A), RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("Your menus and games use all of this space", color = Color(0xFF4CFF9A),
+                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, fontSize = 14.sp,
+                        modifier = Modifier.padding(8.dp))
                 }
             }
             // Below the line: the Taco's part (stripes, so you can tell when it's covered).
@@ -130,18 +136,25 @@ fun TacoLineCalibrator(
                     end = androidx.compose.ui.geometry.Offset(40f, 40f),
                     tileMode = TileMode.Repeated,
                 )),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                Text("Taco goes here (${(covered * 100).toInt()}% of the screen)", color = Color.Black,
-                    fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 20.dp))
-            }
+            )
         }
-        // The line itself, with a round handle in the middle.
-        val lineTop = with(density) { (heightPx * (1f - covered)).toDp() }
-        Box(Modifier.fillMaxWidth().offset(y = lineTop - 3.dp).height(6.dp).background(Color(0xFFFFE680)))
+        GlowLine(with(density) { (heightPx * (1f - covered)).toDp() }, active)
+    }
+}
+
+/** The bright line with a round handle in the middle. Both glow while [active]. */
+@Composable
+fun GlowLine(lineTop: androidx.compose.ui.unit.Dp, active: Boolean, color: Color = Color(0xFFFFE680)) {
+    Box(Modifier.fillMaxSize()) {
+        if (active) Box(Modifier.fillMaxWidth().offset(y = lineTop - 9.dp).height(18.dp)
+            .background(Brush.verticalGradient(listOf(Color.Transparent, color.copy(alpha = 0.55f), Color.Transparent))))
+        Box(Modifier.fillMaxWidth().offset(y = lineTop - 3.dp).height(6.dp).background(if (active) Color.White else color))
+        val handleSize = if (active) 52.dp else 44.dp
+        if (active) Box(Modifier.align(Alignment.TopCenter).offset(y = lineTop - 36.dp).size(72.dp)
+            .background(Brush.radialGradient(listOf(color.copy(alpha = 0.7f), Color.Transparent)), CircleShape))
         Box(
-            Modifier.align(Alignment.TopCenter).offset(y = lineTop - 22.dp).size(44.dp)
-                .background(Color(0xFFFFD25A), CircleShape).border(3.dp, Color.Black, CircleShape),
+            Modifier.align(Alignment.TopCenter).offset(y = lineTop - handleSize / 2).size(handleSize)
+                .background(if (active) Color.White else color, CircleShape).border(3.dp, Color.Black, CircleShape),
             contentAlignment = Alignment.Center,
         ) { Text("⇕", color = Color.Black, fontSize = 22.sp, fontWeight = FontWeight.Black) }
     }

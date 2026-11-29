@@ -26,7 +26,8 @@
         android:icon="@mipmap/ic_taco"
         android:roundIcon="@mipmap/ic_taco"
         android:theme="@android:style/Theme.Material.NoActionBar"
-        android:supportsRtl="true">
+        android:supportsRtl="true"
+        android:allowBackup="false">
 
         <activity
             android:name=".MainActivity"

@@ -17,7 +17,7 @@ import com.pockettaco.salsa.MainActivity
 
 /**
  * Shown the first time Taco Launcher opens on a phone (and again from Settings → Setup):
- * 1. press A (so any controller's A is right), 2. the Taco Line, 3. the games folder (the scan
+ * 1. press A (so any controller's A is right), 2. the Taco Line, 2b. the RetroArch game picture, 3. the games folder (the scan
  * runs right away and its results show here), 4. RetroArch and its cores, 5. the last few checks.
  * Every step can be skipped and changed later in Settings.
  *
@@ -71,6 +71,10 @@ fun FirstRunSetup(
             onSave = { step = 2 }, onBack = { step = 0 })
         return
     }
+    if (step == 2) {
+        GamePictureStep(activity, covered, saveLabel = "Looks right, next", onSave = { step = 3 }, onBack = { step = 1 })
+        return
+    }
     // The other pages stay above the Taco Line (a first guess until it's set).
     TacoLayout(covered = covered.coerceIn(MIN_COVERED, MAX_COVERED)) { when (step) {
         0 -> SetupPage(
@@ -84,7 +88,7 @@ fun FirstRunSetup(
             GameCard("Skip setup", "Use the usual settings. You can run setup again any time from Settings → Setup.",
                 SETTINGS_LOOK, tile = "⏭") { onDone() }
         }
-        2 -> SetupPage(
+        3 -> SetupPage(
             "📁 Where are your games?",
             "Pick the folder that holds your game files (for example a \"ROMs\" folder). " +
                 "Taco Launcher sorts them by console for you, including folders inside it.\n\n" +
@@ -95,9 +99,9 @@ fun FirstRunSetup(
                 SETTINGS_LOOK, tile = "📁", focusRequester = first) { onPickFolder() }
             ScanSummary(hasFolder, scanState, library)
             GameCard(if (hasFolder) "Next" else "Skip for now", "You can pick it later in Settings → Games & systems",
-                SETTINGS_LOOK, tile = "▶") { step = 3 }
+                SETTINGS_LOOK, tile = "▶") { step = 4 }
         }
-        3 -> SetupPage(
+        4 -> SetupPage(
             "🎮 RetroArch and cores",
             "RetroArch plays your games. For each console it needs a \"core\" (the part that plays that console), " +
                 "which you download once inside RetroArch.\n\n" +
@@ -105,7 +109,7 @@ fun FirstRunSetup(
                 "your games, and if it doesn't play, you get the exact steps to fix it.",
         ) {
             GameCard("Next", "You can test these later in Settings → Setup", SETTINGS_LOOK, tile = "▶",
-                focusRequester = first) { step = 4 }
+                focusRequester = first) { step = 5 }
             Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 RetroArchCheckSection(activity, library)
             }
