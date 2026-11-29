@@ -218,8 +218,27 @@ private fun preference(e: Emulator, system: String): Int {
             "flycast" in name -> 3
             else -> 2
         }
+        // RetroArch is the default for every system it plays (that's what all the
+        // Taco Launcher fixes are built for). Lemuroid and others stay as choices.
+        isRetroArchApp(e) -> 0
         else -> 1
     }
+}
+
+/**
+ * Once: forget any system that was set to Lemuroid, so it goes back to the default
+ * (RetroArch). Lemuroid is still there to pick again in Settings.
+ */
+fun resetLemuroidPicks(context: Context) {
+    val prefs = context.getSharedPreferences("taco", Context.MODE_PRIVATE)
+    if (prefs.getBoolean("lemuroidResetV1", false)) return
+    val edit = prefs.edit()
+    prefs.all.forEach { (key, value) ->
+        if (key.startsWith("emu_") && !key.startsWith("emu_game_") && value is String && "lemuroid" in value.lowercase()) {
+            edit.remove(key)
+        }
+    }
+    edit.putBoolean("lemuroidResetV1", true).apply()
 }
 
 private fun appLabel(context: Context, pkg: String): String? = runCatching {

@@ -35,13 +35,16 @@ class TacoConnectReceiver : BroadcastReceiver() {
         val isTaco = "pocket" in name || "gamesir" in name
         val isGamepad = device.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.PERIPHERAL
         if (!isTaco && !(settings.anyGamepadCounts && isGamepad)) return
-        // Play the intro when the launcher comes up for this attach.
-        com.pockettaco.salsa.ui.SplashState.attachedAt = android.os.SystemClock.elapsedRealtime()
         if (!settings.openOnConnect) return
+        // Already on screen, or a game is open: leave everything as it is.
+        if (ButtonMapperState.launcherInFront || ButtonMapperState.gameOpen) return
+        // Already open in the background: just bring it back to the front, on the same
+        // screen, with no intro. (Only a fresh start plays the intro.)
 
         context.startActivity(
             Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP)
         )
     }
 }

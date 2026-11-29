@@ -124,13 +124,17 @@ class MainActivity : ComponentActivity() {
         GameNames.load(settings)
         TouchControls.load(settings)
         watcher = ControllerWatcher(this, settings)
-        watcher.onAttached = { com.pockettaco.salsa.ui.SplashState.play() }
+        // Attaching the Taco while Taco Launcher is already open leaves it as it is:
+        // no intro and no restart, just the Taco layout.
         // Coming back to the launcher, Android briefly shows a saved picture of the last
         // screen. Turn that off so attaching the Taco goes straight to the intro, not the menus.
         if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         hidePhoneStatusBar()
         updateScreenMode()
+        resetLemuroidPicks(this)
         setContent { LauncherRoot(this) }
+        // Stay running while you're on another home screen, so it's never closed and restarted.
+        KeepAliveService.update(this)
         // The screen turning off ends a play session (the game closes then too).
         registerReceiver(screenOff, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF))
         // Newer Android can send a Back button straight to the "back" system instead of to
