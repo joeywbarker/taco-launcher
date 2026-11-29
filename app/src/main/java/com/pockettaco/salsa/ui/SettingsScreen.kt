@@ -277,14 +277,14 @@ private fun RetroArchGamesSection(activity: MainActivity) {
             "system. This picks which of those Taco Launcher's games use. Core options (Quick Menu → Core Options) and " +
             "shaders you save (Shaders → Save) are always kept.",
         listOf(
-            Triple("all", "Controls + settings",
-                "Everything you save in RetroArch is used, so your changes for a system stay put game after game. " +
-                    "Use \"Save Core Overrides\" for every game of that system. Note: a saved setting can change the " +
-                    "hotkeys or the picture position for that system, because RetroArch puts it on top of Taco Launcher's."),
             Triple("remaps", "Controls",
                 "Your saved controls are used, for one game or a whole system (\"Core\" = every game of that system). " +
-                    "Saved settings (overrides) are skipped, so changes made in RetroArch's Settings don't stay. " +
-                    "Pick this if a saved setting broke the hotkeys or the picture position."),
+                    "Saved settings (overrides) are skipped, because EmuDeck's saved ones add bezels and stretch the " +
+                    "picture behind the Taco. Handheld games with the real-hardware look always keep what you save " +
+                    "(Settings → Handheld screens)."),
+            Triple("all", "Controls + settings",
+                "Everything saved in RetroArch is used, including EmuDeck's per-system settings. Careful: they can " +
+                    "add bezels, stretch the picture or move it behind the Taco, and change the hotkeys."),
             Triple("none", "Nothing",
                 "Every game starts fresh with Taco Launcher's settings and your normal RetroArch setup. " +
                     "Your saved files are skipped, not deleted."),

@@ -9,14 +9,9 @@ import android.provider.DocumentsContract
  * pixel grid, a border that looks like the console around the screen, and the picture shown at
  * the real console's screen size on your phone.
  *
- * How it reaches RetroArch: RetroArch looks for a saved shader (a "preset") for each game, in
- * two places, in this order:
- *   1. its own settings folder (where presets you save from RetroArch's menu go), then
- *   2. the folder holding the settings file it was started with, which is Taco Launcher's file
- *      in your games folder.
- * Taco Launcher writes the look into place 2 as "<core name>/<game name>.slangp". So anything you
- * save yourself in RetroArch (Shaders → Save → Core / Content Directory / Game preset) still wins
- * and sticks, and every other game gets the real-hardware look.
+ * How it reaches RetroArch: see [place]. In short, these games use a RetroArch settings folder
+ * of Taco Launcher's own ("taco-config" in your games folder), where the look is the global
+ * shader and anything you save yourself wins over it.
  *
  * The shader files and pictures ship inside the app (assets/looks) and are copied once to
  * "taco-looks" in that same games folder, because RetroArch can't read inside another app.
@@ -169,26 +164,37 @@ object HardwareLooks {
         return CORE_NAMES[id]
     }
 
+    /** RetroArch's settings folder for games with Taco Launcher's look (inside the games folder). */
+    private const val CONFIG_DIR = "taco-config"
+
     /**
-     * Puts the look in place for one game, or takes Taco Launcher's look away for it.
-     * [preset] null removes it. Returns true when the look is in place.
+     * Puts the look in place for one game. Returns the folder RetroArch should use as its own
+     * settings folder for this game ("taco-config" in the games folder), or null when the look
+     * isn't used ([preset] null) or couldn't be put in place.
+     *
+     * Why a separate settings folder: RetroArch looks in its usual settings folder first, and
+     * EmuDeck keeps its own per-system extras there (bezel overlays, stretched picture sizes,
+     * shaders) that win over anything Taco Launcher sets. Games with the real-hardware look use
+     * "taco-config" instead, where the look is the "global" shader: the weakest kind, so a
+     * shader or setting you save yourself in RetroArch (it's saved into taco-config too) still
+     * wins and stays. Your usual RetroArch folder isn't touched.
      */
-    fun place(context: Context, tree: Uri, coreName: String, gameName: String, preset: String?): Boolean {
+    fun place(context: Context, tree: Uri, coreName: String?, gameName: String?, preset: String?): String? {
         val resolver = context.contentResolver
         val root = DocumentsContract.getTreeDocumentId(tree)
-        val fileName = "$gameName.slangp"
-        if (preset == null) {
-            val dir = findChild(context, tree, root, coreName) ?: return false
-            findChild(context, tree, dir, fileName)?.let {
+        // Version 1.0.198 wrote a per-game look next to Taco Launcher's settings file; it would
+        // still apply with "Your own" picked, so take it away.
+        if (coreName != null && gameName != null) findChild(context, tree, root, coreName)?.let { dir ->
+            findChild(context, tree, dir, "$gameName.slangp")?.let {
                 runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, it)) }
             }
-            return false
         }
-        if (!installAssets(context, tree, root)) return false
-        val dir = dirOf(context, tree, root, coreName) ?: return false
-        val doc = fileOf(context, tree, dir, fileName) ?: return false
-        resolver.openOutputStream(doc, "wt")?.use { it.write(preset.toByteArray()) } ?: return false
-        return true
+        if (preset == null) return null
+        if (!installAssets(context, tree, root)) return null
+        val dir = dirOf(context, tree, root, CONFIG_DIR) ?: return null
+        val doc = fileOf(context, tree, dir, "global.slangp") ?: return null
+        resolver.openOutputStream(doc, "wt")?.use { it.write(preset.toByteArray()) } ?: return null
+        return toFilePath(DocumentsContract.buildDocumentUriUsingTree(tree, dir))
     }
 
     /** Copies assets/looks to "taco-looks" in the games folder, once per app version of them. */

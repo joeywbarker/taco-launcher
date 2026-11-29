@@ -23,9 +23,11 @@ fun HandheldScreensSection(activity: MainActivity) {
         "its pixel grid and a little ghosting, with the console's border around the picture. The picture is shown " +
         "at the real console's screen size on your phone, and always stays above the Taco.",
         color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
-    Text("A shader you save yourself in RetroArch (Quick Menu → Shaders → Save → Core, Content Directory or Game " +
-        "preset) always wins over Taco Launcher's look and stays saved. If you'd rather have Taco Launcher's look " +
-        "back for that system, remove yours in RetroArch (Quick Menu → Shaders → Remove).",
+    Text("These games use a RetroArch settings folder of Taco Launcher's own (\"taco-config\" in your games " +
+        "folder), so EmuDeck's bezels and stretched picture sizes can't take over. Anything you save in RetroArch " +
+        "while playing them (Quick Menu → Shaders → Save, or Quick Menu → Overrides → Save Core Overrides) is kept " +
+        "there, wins over Taco Launcher's look, and is used every time for that system. Pick \"Your own\" to go back " +
+        "to your usual RetroArch setup for a system.",
         color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
 
     SettingChoice("Picture size",
@@ -54,7 +56,7 @@ fun HandheldScreensSection(activity: MainActivity) {
                 Triple("taco", "Real hardware",
                     "Taco Launcher's look: the real screen's colors, pixel grid and console border, at the size picked above."),
                 Triple("own", "Your own",
-                    "Only shaders you saved in RetroArch for this system. If you haven't saved one, the picture is plain."),
+                    "Your usual RetroArch setup for this system (including EmuDeck's bezels and shaders, if it has any)."),
                 Triple("off", "Plain",
                     "No shader at all: the plain game picture, placed above the Taco as usual."),
             ), mode, Applies.NEXT_GAME) { mode = it; st.setLookFor(spec.id, it) }

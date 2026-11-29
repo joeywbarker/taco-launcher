@@ -155,7 +155,7 @@ object RetroArchPlacement {
         // below the Taco's edge.
         var lookPreset: String? = null
         var lookPlacement = ""
-        if (lookSpec != null && lookMode == "taco" && coreName != null && gameName != null) {
+        if (lookSpec != null && lookMode == "taco") {
             val free = if (full) h else h * (1f - st.coveredFraction)
             val ppm = HardwareLooks.pxPerMm(activity, minOf(screen.width(), screen.height()))
             val s = HardwareLooks.scale(lookSpec, st.lookSize, ppm, w, free)
@@ -294,10 +294,22 @@ object RetroArchPlacement {
                 val doc = findOrCreate(activity, folder) ?: error("couldn't create the file")
                 // RetroArch looks for Taco Launcher's look next to this settings file, so it goes
                 // in the same folder. If it can't be put there, the game starts the usual way.
-                val looked = if (coreName != null && gameName != null && lookSpec != null) runCatching {
+                val lookDir = if (lookSpec != null) runCatching {
                     HardwareLooks.place(activity, folder, coreName, gameName, lookPreset)
-                }.getOrDefault(false) else false
-                val finalText = text.replace(PLACEMENT, if (looked) lookPlacement else normalPlacement)
+                }.getOrNull() else null
+                val finalText = text.replace(PLACEMENT, if (lookDir == null) normalPlacement else buildString {
+                    append(lookPlacement)
+                    // RetroArch's settings folder for this game: Taco Launcher's own, so EmuDeck's
+                    // per-system extras (bezels, stretched sizes, shaders) can't win over the look.
+                    append("rgui_config_directory = \"").append(lookDir).append("\"\n")
+                    // Only what you save yourself goes in that folder, so it's always used:
+                    // save a shader or Core Overrides in RetroArch and it stays for that system.
+                    if (st.raExtras != "none") append("auto_overrides_enable = \"true\"\n")
+                    // Core options too (one file per core in that folder). A core like Genesis Plus GX
+                    // runs Genesis, Master System and Game Gear; an option set for one system (such as
+                    // forcing Genesis hardware) would give Game Gear games wrong colors and picture size.
+                    append("global_core_options = \"false\"\n")
+                })
                 activity.contentResolver.openOutputStream(doc, "wt")?.use { it.write(finalText.toByteArray()) }
                     ?: error("couldn't write the file")
                 intent.putExtra("CONFIGFILE", toFilePath(doc))
