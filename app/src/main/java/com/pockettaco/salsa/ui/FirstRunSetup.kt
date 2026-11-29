@@ -1,29 +1,25 @@
 package com.pockettaco.salsa.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pockettaco.salsa.FocusKick
+import com.pockettaco.salsa.Library
 import com.pockettaco.salsa.MainActivity
 
 /**
- * Shown once, the first time Taco Launcher opens on a phone. It asks the one thing that
- * differs from phone to phone (how much screen the Taco hides), with a live preview, then
- * offers to pick the games folder. Every step can be skipped and changed later in Settings.
+ * Shown the first time Taco Launcher opens on a phone (and again from Settings → Setup):
+ * 1. press A (so any controller's A is right), 2. the Taco Line, 3. the games folder (the scan
+ * runs right away and its results show here), 4. RetroArch and its cores, 5. the last few checks.
+ * Every step can be skipped and changed later in Settings.
  *
  * The controller works throughout: D-pad to move between buttons, A to press.
  */
@@ -33,6 +29,8 @@ fun FirstRunSetup(
     covered: Float,
     onCoveredChange: (Float) -> Unit,
     hasFolder: Boolean,
+    scanState: ScanState,
+    library: Library,
     onPickFolder: () -> Unit,
     onDone: () -> Unit,
 ) {
@@ -68,7 +66,13 @@ fun FirstRunSetup(
         activity.onKeyCapture = learn
         onDispose { if (activity.onKeyCapture === learn) activity.onKeyCapture = null }
     }
-    when (step) {
+    if (step == 1) {
+        TacoLineCalibrator(activity, covered, onCoveredChange, saveLabel = "Looks right, next",
+            onSave = { step = 2 }, onBack = { step = 0 })
+        return
+    }
+    // The other pages stay above the Taco Line (a first guess until it's set).
+    TacoLayout(covered = covered.coerceIn(MIN_COVERED, MAX_COVERED)) { when (step) {
         0 -> SetupPage(
             "🌮 Welcome to Taco Launcher",
             "A home screen for playing retro games with the GameSir Pocket Taco.\n\n" +
@@ -77,23 +81,37 @@ fun FirstRunSetup(
                 "so it's right on any controller.)",
         ) {
             GameCard("Let's go", "Or tap here to set up by touch", SETTINGS_LOOK, tile = "▶", focusRequester = first) { step = 1 }
-            GameCard("Skip setup", "Use the usual settings. Change anything later in Settings.", SETTINGS_LOOK, tile = "⏭") { onDone() }
+            GameCard("Skip setup", "Use the usual settings. You can run setup again any time from Settings → Setup.",
+                SETTINGS_LOOK, tile = "⏭") { onDone() }
         }
-        1 -> CoverStep(covered, onCoveredChange, first, onNext = { step = 2 })
         2 -> SetupPage(
             "📁 Where are your games?",
             "Pick the folder that holds your game files (for example a \"ROMs\" folder). " +
                 "Taco Launcher sorts them by console for you, including folders inside it.\n\n" +
-                "Taco Launcher doesn't come with any games. You also need an emulator app such as RetroArch.",
+                "Taco Launcher doesn't come with any games.",
         ) {
             GameCard(if (hasFolder) "Pick a different folder" else "Pick my games folder",
-                if (hasFolder) "✓ Folder chosen" else "Opens Android's folder picker", SETTINGS_LOOK,
-                tile = "📁", focusRequester = first) { onPickFolder() }
+                if (hasFolder) "✓ Folder chosen" else "Opens Android's folder picker. Tap \"Use this folder\" there.",
+                SETTINGS_LOOK, tile = "📁", focusRequester = first) { onPickFolder() }
+            ScanSummary(hasFolder, scanState, library)
             GameCard(if (hasFolder) "Next" else "Skip for now", "You can pick it later in Settings → Games & systems",
                 SETTINGS_LOOK, tile = "▶") { step = 3 }
         }
+        3 -> SetupPage(
+            "🎮 RetroArch and cores",
+            "RetroArch plays your games. For each console it needs a \"core\" (the part that plays that console), " +
+                "which you download once inside RetroArch.\n\n" +
+                "Android doesn't let Taco Launcher look inside RetroArch, so test each console here: it starts one of " +
+                "your games, and if it doesn't play, you get the exact steps to fix it.",
+        ) {
+            GameCard("Next", "You can test these later in Settings → Setup", SETTINGS_LOOK, tile = "▶",
+                focusRequester = first) { step = 4 }
+            Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                RetroArchCheckSection(activity, library)
+            }
+        }
         else -> SetupPage(
-            "✓ All set",
+            "✓ Almost done",
             "Everything else has sensible settings already. To change anything, open Settings: every option " +
                 "explains what it does and says when it takes effect.\n\n" +
                 "Tip: Select + Start opens the emulator's menu in a game, and Home brings you back here.",
@@ -104,7 +122,23 @@ fun FirstRunSetup(
                 SetupCheckSection(activity, onPickFolder)
             }
         }
+    } }
+}
+
+/** What the scan found so far, in plain words. */
+@Composable
+private fun ScanSummary(hasFolder: Boolean, scan: ScanState, library: Library) {
+    if (!hasFolder) return
+    val total = library.values.sumOf { it.size }
+    val text = when {
+        scan.scanning -> "🔎 Looking for games… ${scan.count} found so far"
+        total == 0 -> "No games found in that folder. Pick the folder that holds your game files (like .gba or .sfc " +
+            "files), or one with a folder for each console inside it."
+        else -> "✓ Found $total game${if (total == 1) "" else "s"}: " + library.entries.filter { it.value.isNotEmpty() }
+            .sortedByDescending { it.value.size }.joinToString(", ") { "${it.key.name} ${it.value.size}" }
     }
+    Text(text, color = if (!scan.scanning && total == 0) Color(0xFFFFD25A) else Color(0xFFDDDDE6), fontSize = 14.sp,
+        lineHeight = 19.sp, modifier = Modifier.padding(horizontal = 24.dp))
 }
 
 @Composable
@@ -122,49 +156,3 @@ private fun SetupPage(title: String, body: String, buttons: @Composable ColumnSc
     }
 }
 
-/**
- * The live preview: the yellow stripes fill exactly the part Taco Launcher will leave empty.
- * Move the edge until the stripes just disappear under the Taco.
- */
-@Composable
-private fun CoverStep(covered: Float, onChange: (Float) -> Unit, first: FocusRequester, onNext: () -> Unit) {
-    val now by rememberUpdatedState(covered)
-    fun nudge(d: Float) = onChange(((covered + d) * 100).let { kotlin.math.round(it) / 100f }.coerceIn(0.15f, 0.6f))
-    Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.fillMaxWidth().weight(1f - covered).statusBarsPadding().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text("📏 How much screen does the Taco hide?", color = Color(0xFFFFD25A), fontSize = 20.sp,
-                fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 24.dp))
-            Text("With the phone clipped in, move the edge until the yellow stripes just disappear under the Taco. " +
-                "Everything in Taco Launcher then fits in the part you can see. Now: ${(covered * 100).toInt()}% hidden.",
-                color = Color(0xFFDDDDE6), fontSize = 14.sp, modifier = Modifier.padding(horizontal = 24.dp))
-            GameCard("Edge down", "Less screen hidden (if you can see stripes)", SETTINGS_LOOK, tile = "▼",
-                focusRequester = first) { nudge(-0.01f) }
-            GameCard("Edge up", "More screen hidden (if games would sit under the Taco)", SETTINGS_LOOK, tile = "▲") { nudge(0.01f) }
-            GameCard("Looks right", "Next step", SETTINGS_LOOK, tile = "✓") { onNext() }
-        }
-        Box(
-            Modifier.fillMaxWidth().weight(covered)
-                .background(Brush.linearGradient(
-                    listOf(Color(0xFFFFC83D), Color(0xFF8A5A00)),
-                    start = androidx.compose.ui.geometry.Offset(0f, 0f),
-                    end = androidx.compose.ui.geometry.Offset(40f, 40f),
-                    tileMode = androidx.compose.ui.graphics.TileMode.Repeated,
-                ))
-                // Or drag the edge with a finger.
-                .pointerInput(Unit) {
-                    detectVerticalDragGestures { _, dy ->
-                        val screenH = size.height / now.coerceAtLeast(0.01f)
-                        onChange((now - dy / screenH).coerceIn(0.15f, 0.6f))
-                    }
-                },
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Text("This part is left empty for the Taco. Drag here to move the edge.", color = Color.Black,
-                fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(8.dp))
-        }
-    }
-}
