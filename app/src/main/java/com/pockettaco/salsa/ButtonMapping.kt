@@ -84,6 +84,8 @@ fun saveMappings(context: Context, list: List<Mapping>) {
 
 /** Shared between the screen and the background service (same app process). */
 object ButtonMapperState {
+    /** True while Taco Launcher has Android's folder picker open (the helper then shows its "Use this folder" bar). */
+    @Volatile var pickingFolder = false
     /**
      * The RetroArch game you started last and haven't closed with the Exit game hotkey yet
      * (Home leaves it). Used to ask "still playing?" before starting a different one.

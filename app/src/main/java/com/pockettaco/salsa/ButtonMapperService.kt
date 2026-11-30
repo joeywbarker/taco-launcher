@@ -24,6 +24,7 @@ class ButtonMapperService : AccessibilityService() {
     private var singles = emptyMap<Int, MapAction>()
     private var combos = emptyList<Mapping>()
     private val held = mutableSetOf<Int>()
+    private val pickerBar by lazy { FolderPickerBar(this) }
     private val swallowed = mutableSetOf<Int>()
 
     private fun reloadIfNeeded() {
@@ -53,6 +54,12 @@ class ButtonMapperService : AccessibilityService() {
             "gamesir" in name || "pocket" in name ||
             (device != null && !device.isVirtual && KeyEvent.isGamepadButton(event.keyCode))
         if (!fromController) return false
+        // Android's folder picker, opened by Taco Launcher: Start presses "Use this folder"
+        // (its own button is under the Taco).
+        if (ButtonMapperState.pickingFolder && pickerBar.isPicker(foreground) && event.keyCode == KeyEvent.KEYCODE_BUTTON_START) {
+            if (event.action == KeyEvent.ACTION_UP) pickerBar.useThisFolder()
+            return true
+        }
         reloadIfNeeded()
         val k = event.keyCode
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
@@ -165,8 +172,10 @@ class ButtonMapperService : AccessibilityService() {
         // Keyboards, the status bar and system popups don't count as "the app in front".
         if (pkg == "com.android.systemui" || "inputmethod" in pkg || "honeyboard" in pkg) return
         foreground = pkg
+        pickerBar.onWindowChanged(pkg)
     }
     override fun onInterrupt() {}
+    override fun onDestroy() { pickerBar.hide(); super.onDestroy() }
 }
 
 /** True if the user has switched the button mapper on in Accessibility settings. */

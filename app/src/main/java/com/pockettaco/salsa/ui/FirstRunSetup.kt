@@ -14,6 +14,9 @@ import androidx.compose.ui.unit.sp
 import com.pockettaco.salsa.FocusKick
 import com.pockettaco.salsa.Library
 import com.pockettaco.salsa.MainActivity
+import com.pockettaco.salsa.buttonHelperSettingsIntent
+import com.pockettaco.salsa.isMapperOn
+import com.pockettaco.salsa.openSystemScreen
 
 /**
  * Shown the first time Taco Launcher opens on a phone (and again from Settings → Setup):
@@ -94,11 +97,20 @@ fun FirstRunSetup(
                 "Taco Launcher sorts them by console for you, including folders inside it.\n\n" +
                 "Taco Launcher doesn't come with any games.",
         ) {
+            // Android's folder picker opens full screen with its "Use this folder" button under the
+            // Taco. The button helper adds its own "Use this folder" bar above the Taco Line, so
+            // offer to switch it on first.
+            var helperOn by remember { mutableStateOf(isMapperOn(activity)) }
+            LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); helperOn = isMapperOn(activity) } }
             // Next comes first once a folder is picked, so it's never pushed below the Taco.
             if (hasFolder) GameCard("Next", "Your games folder is set", SETTINGS_LOOK, tile = "▶",
                 focusRequester = first) { step = 4 }
+            if (!hasFolder && !helperOn) GameCard("First: turn on the button helper",
+                "Android's folder picker puts its \"Use this folder\" button under the Taco. With the helper on, " +
+                    "Taco Launcher adds that button above the Taco Line (and Start presses it). It also runs the hotkeys.",
+                SETTINGS_LOOK, tile = "!") { openSystemScreen(activity, buttonHelperSettingsIntent(activity)) }
             GameCard(if (hasFolder) "Pick a different folder" else "Pick my games folder",
-                if (hasFolder) "✓ Folder chosen" else "Opens Android's folder picker. Tap \"Use this folder\" there.",
+                if (hasFolder) "✓ Folder chosen" else "Opens Android's folder picker. Then tap \"Use this folder\" in the yellow bar above the Taco, or press Start.",
                 SETTINGS_LOOK, tile = "📁", focusRequester = if (hasFolder) null else first) { onPickFolder() }
             if (!hasFolder) GameCard("Skip for now", "You can pick it later in Settings → Games & systems",
                 SETTINGS_LOOK, tile = "▶") { step = 4 }
