@@ -232,7 +232,7 @@ fun SettingsScreen(
                 SettingHeader("RetroArch and cores", "Test each console once. If a game doesn't play, it shows how to get " +
                     "the missing core inside RetroArch.")
                 val library = remember { loadLibrary(activity) }
-                RetroArchCheckSection(activity, library)
+                RetroArchCheckSection(activity, library, onFixPicture = onAdjustPicture)
                 SettingHeader("Everything else", "Home app, hotkeys, games folder and permissions.")
                 SetupCheckSection(activity, onPickFolder)
             }

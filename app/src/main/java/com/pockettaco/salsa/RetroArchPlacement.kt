@@ -215,6 +215,10 @@ object RetroArchPlacement {
             append("# settings are in the file included below; change them by opening RetroArch itself.\n")
             append(PLACEMENT)
             append("config_save_on_exit = \"false\"\n")
+            // Draw from the very top of the screen, over the camera cut-out. Otherwise RetroArch
+            // starts its picture area below the cut-out, which pushed every picture down by that
+            // much (about 3% of the screen) and the bottom of the game went under the Taco.
+            append("video_notch_write_over_enable = \"true\"\n")
             if (st.raMenuAboveTaco) {
                 // RetroArch's full-screen menus (Ozone, XMB...) always cover the whole screen.
                 // Its simple retro-style menu (RGUI), with its shape left unlocked, is drawn into
