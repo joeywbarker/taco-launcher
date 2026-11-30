@@ -38,6 +38,8 @@ fun FirstRunSetup(
     onDone: () -> Unit,
 ) {
     var step by remember { mutableIntStateOf(0) }
+    // Where the Game picture step goes on to: the games folder, or back to the RetroArch test.
+    var afterPicture by remember { mutableIntStateOf(3) }
     // B goes back a step (and does nothing on the first one: a launcher never closes itself).
     DisposableEffect(Unit) {
         val handler: () -> Boolean = { if (step > 0) step--; true }
@@ -75,7 +77,8 @@ fun FirstRunSetup(
         return
     }
     if (step == 2) {
-        GamePictureStep(activity, covered, saveLabel = "Looks right, next", onSave = { step = 3 }, onBack = { step = 1 })
+        GamePictureStep(activity, covered, saveLabel = "Looks right, next",
+            onSave = { step = afterPicture; afterPicture = 3 }, onBack = { step = if (afterPicture == 3) 1 else afterPicture; afterPicture = 3 })
         return
     }
     // The other pages stay above the Taco Line (a first guess until it's set).
@@ -126,7 +129,7 @@ fun FirstRunSetup(
             GameCard("Next", "You can test these later in Settings → Setup", SETTINGS_LOOK, tile = "▶",
                 focusRequester = first) { step = 5 }
             Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                RetroArchCheckSection(activity, library)
+                RetroArchCheckSection(activity, library, onFixPicture = { afterPicture = 4; step = 2 })
             }
         }
         else -> SetupPage(
