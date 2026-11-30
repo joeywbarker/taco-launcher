@@ -21,7 +21,8 @@ fun setupItems(
     activity: MainActivity, library: Library, onPickFolder: () -> Unit, onPickSystemFolder: (GameSystem) -> Unit = {},
 ): List<SetupItem> {
     val st = activity.settings
-    fun open(intent: Intent) = runCatching { activity.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    // Above the Taco Line in a pop-up window where the phone allows it.
+    fun open(intent: Intent) = openSystemScreen(activity, intent)
     val appDetails = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}"))
 
     val home = activity.packageManager.resolveActivity(
@@ -42,7 +43,7 @@ fun setupItems(
         SetupItem(isMapperOn(activity), "Hotkeys are on",
             "Exit game, save states and the other hotkeys need Taco Launcher's button helper. " +
                 "In the list, tap Taco Launcher (it may be under \"Installed apps\") and turn it on.",
-            "Open Accessibility") { open(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+            "Open Accessibility") { open(buttonHelperSettingsIntent(activity)) },
         SetupItem(folderOk, "Your games folder is picked",
             "The folder with your game files. Taco Launcher sorts them by console.",
             "Pick folder") { onPickFolder() },
@@ -88,7 +89,7 @@ fun SetupCheckSection(activity: MainActivity, onPickFolder: () -> Unit) {
             activity.settings.setFolderFor(sys.id, uri)
         }
     }
-    val pickSystem: (GameSystem) -> Unit = { pendingSystem = it; systemPicker.launch(activity.settings.folderFor(it.id)) }
+    val pickSystem: (GameSystem) -> Unit = { pendingSystem = it; systemPicker.launchFolderPicker(activity.settings.folderFor(it.id)) }
     var items by remember { mutableStateOf(setupItems(activity, library, onPickFolder, pickSystem)) }
     // Re-check every couple of seconds, so coming back from Android's settings ticks it off.
     LaunchedEffect(Unit) {

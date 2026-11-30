@@ -102,7 +102,7 @@ fun LauncherRoot(activity: MainActivity) {
                 hasFolder = romFolder != null,
                 scanState = scanState,
                 library = library,
-                onPickFolder = { picker.launch(null) },
+                onPickFolder = { picker.launchFolderPicker() },
                 onDone = { activity.settings.setupDone = true; setupDone = true; activity.updateScreenMode() },
             ) else if (mounted) AnimatedContent(
                 modifier = Modifier.graphicsLayer {
@@ -114,7 +114,7 @@ fun LauncherRoot(activity: MainActivity) {
                         SettingsScreen(
                             activity, covered,
                             onCoveredChange = { covered = it; activity.settings.coveredFraction = it },
-                            onPickFolder = { picker.launch(null) },
+                            onPickFolder = { picker.launchFolderPicker() },
                             onRescan = { rescanKey++ },
                             onClose = { showSettings = false },
                             onAdjustLine = { lineBefore = covered; adjustingLine = true },
@@ -128,7 +128,7 @@ fun LauncherRoot(activity: MainActivity) {
                         edgeToEdge = true, sidePadding = fullScreen) {
                         GameBrowser(
                             activity, library, scanState,
-                            onPickFolder = { picker.launch(null) },
+                            onPickFolder = { picker.launchFolderPicker() },
                             onOpenSettings = { showSettings = true },
                             onRescan = { rescanKey++ },
                         )

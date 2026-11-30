@@ -70,6 +70,34 @@ fun startFitted(activity: MainActivity, intent: Intent, system: GameSystem? = nu
     activity.gameWindowOpen.value = true
 }
 
+/**
+ * Opens one of Android's own screens (Settings pages, permissions, the Play Store) in a pop-up
+ * window above the Taco Line while the Taco is on, so its buttons aren't under the controller.
+ * Phones that don't allow pop-up windows open it full screen as before.
+ */
+fun openSystemScreen(activity: MainActivity, intent: Intent) {
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val taco = activity.watcher.connected.value && !ScreenMode.full.value
+    if (!taco) { runCatching { activity.startActivity(intent) }; return }
+    val screen = activity.windowManager.currentWindowMetrics.bounds
+    val rect = Rect(0, 0, screen.width(), (screen.height() * (1f - activity.settings.coveredFraction)).toInt())
+    val options = ActivityOptions.makeBasic().setLaunchBounds(rect)
+    runCatching {
+        ActivityOptions::class.java.getMethod("setLaunchWindowingMode", Int::class.javaPrimitiveType)
+            .invoke(options, 5)
+    }
+    runCatching { activity.startActivity(intent, options.toBundle()) }
+        .onFailure { runCatching { activity.startActivity(intent) } }
+}
+
+/** Android's page for switching Taco Launcher's button helper on (straight to its switch where possible). */
+fun buttonHelperSettingsIntent(context: android.content.Context): Intent {
+    val direct = Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS").putExtra(Intent.EXTRA_COMPONENT_NAME,
+        android.content.ComponentName(context, ButtonMapperService::class.java).flattenToString())
+    return if (direct.resolveActivity(context.packageManager) != null) direct
+    else Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+}
+
 /** Opens an installed app by package name, fitted when Taco mode is on. */
 fun openAppFitted(activity: MainActivity, pkg: String) {
     activity.packageManager.getLaunchIntentForPackage(pkg)?.let { startFitted(activity, it) }

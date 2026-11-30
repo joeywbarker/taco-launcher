@@ -744,7 +744,7 @@ private fun SystemsSection(activity: MainActivity, onRescan: () -> Unit) {
                     OutlinedButton(onClick = { openFor = if (openFor == system.id) null else system.id; showAllApps = false }) {
                         Text(if (openFor == system.id) "Close" else "Change app")
                     }
-                    OutlinedButton(onClick = { folderFor = system.id; picker.launch(null) }) { Text("Folder") }
+                    OutlinedButton(onClick = { folderFor = system.id; picker.launchFolderPicker() }) { Text("Folder") }
                     if (folder != null) TextButton(onClick = {
                         activity.settings.setFolderFor(system.id, null); version++; onRescan()
                     }) { Text("Remove folder") }

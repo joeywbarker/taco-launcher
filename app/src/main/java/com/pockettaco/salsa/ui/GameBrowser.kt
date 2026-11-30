@@ -383,7 +383,7 @@ private fun GamesList(
             }
             ToolbarButton("◫", view.label, SETTINGS_LOOK) { Custom.nextGameView(system.id) }
             if (!inFolder) ToolbarButton("📁", if (systemFolder == null) "Add folder" else folderLabel(systemFolder), SETTINGS_LOOK) {
-                folderPicker.launch(null)
+                folderPicker.launchFolderPicker()
             }
         }
         if (recentOnly && list.isEmpty()) {
