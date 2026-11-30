@@ -94,12 +94,15 @@ fun FirstRunSetup(
                 "Taco Launcher sorts them by console for you, including folders inside it.\n\n" +
                 "Taco Launcher doesn't come with any games.",
         ) {
+            // Next comes first once a folder is picked, so it's never pushed below the Taco.
+            if (hasFolder) GameCard("Next", "Your games folder is set", SETTINGS_LOOK, tile = "▶",
+                focusRequester = first) { step = 4 }
             GameCard(if (hasFolder) "Pick a different folder" else "Pick my games folder",
                 if (hasFolder) "✓ Folder chosen" else "Opens Android's folder picker. Tap \"Use this folder\" there.",
-                SETTINGS_LOOK, tile = "📁", focusRequester = first) { onPickFolder() }
-            ScanSummary(hasFolder, scanState, library)
-            GameCard(if (hasFolder) "Next" else "Skip for now", "You can pick it later in Settings → Games & systems",
+                SETTINGS_LOOK, tile = "📁", focusRequester = if (hasFolder) null else first) { onPickFolder() }
+            if (!hasFolder) GameCard("Skip for now", "You can pick it later in Settings → Games & systems",
                 SETTINGS_LOOK, tile = "▶") { step = 4 }
+            ScanSummary(hasFolder, scanState, library)
         }
         4 -> SetupPage(
             "🎮 RetroArch and cores",
@@ -138,8 +141,13 @@ private fun ScanSummary(hasFolder: Boolean, scan: ScanState, library: Library) {
         scan.scanning -> "🔎 Looking for games… ${scan.count} found so far"
         total == 0 -> "No games found in that folder. Pick the folder that holds your game files (like .gba or .sfc " +
             "files), or one with a folder for each console inside it."
-        else -> "✓ Found $total game${if (total == 1) "" else "s"}: " + library.entries.filter { it.value.isNotEmpty() }
-            .sortedByDescending { it.value.size }.joinToString(", ") { "${it.key.name} ${it.value.size}" }
+        else -> {
+            // The biggest few only, so the page stays short.
+            val systems = library.entries.filter { it.value.isNotEmpty() }.sortedByDescending { it.value.size }
+            "✓ Found $total game${if (total == 1) "" else "s"}: " +
+                systems.take(5).joinToString(", ") { "${it.key.name} ${it.value.size}" } +
+                if (systems.size > 5) ", and ${systems.size - 5} more consoles" else ""
+        }
     }
     Text(text, color = if (!scan.scanning && total == 0) Color(0xFFFFD25A) else Color(0xFFDDDDE6), fontSize = 14.sp,
         lineHeight = 19.sp, modifier = Modifier.padding(horizontal = 24.dp))
