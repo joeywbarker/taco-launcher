@@ -57,15 +57,27 @@ jobs:
           name: TacoLauncher
           path: TacoLauncher-v1.0.${{ github.run_number }}.apk
 
+      # The "latest" release keeps only the newest versioned file (plus TacoLauncher.apk for old links),
+      # so the file you download always has its version in its name.
+      - name: Remove older versioned files from "latest"
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/releases/tags/latest" --jq '.assets[] | select(.name | startswith("TacoLauncher-v")) | .id' 2>/dev/null \
+            | while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$id" || true; done || true
+
       - name: Publish to the "latest" release
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: Latest build
-          body: Built from ${{ github.sha }}. Download TacoLauncher.apk on your phone and open it to install.
+          name: Latest build (v1.0.${{ github.run_number }})
+          body: Taco Launcher v1.0.${{ github.run_number }}, built from ${{ github.sha }}. Download TacoLauncher-v1.0.${{ github.run_number }}.apk on your phone and open it to install.
           prerelease: true
-          files: TacoLauncher.apk
+          files: |
+            TacoLauncher-v1.0.${{ github.run_number }}.apk
+            TacoLauncher.apk
 
       # Its own release per version. github.com/joeywbarker/taco-launcher/releases/latest
       # always opens the newest one.
