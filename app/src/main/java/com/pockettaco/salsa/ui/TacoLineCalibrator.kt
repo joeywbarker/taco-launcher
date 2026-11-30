@@ -101,11 +101,12 @@ fun TacoLineCalibrator(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text("📏 Set your Taco Line", color = Color(0xFFFFD25A), fontSize = 22.sp, fontWeight = FontWeight.Black)
-                    Text("Clip your phone into the Pocket Taco. Then drag anywhere on the screen to move the yellow line " +
-                        "until it sits right on the Taco's top edge. The D-pad moves it a little at a time.",
+                    Text("Clip your phone into the Pocket Taco. Then drag anywhere on the screen to move the " +
+                        "white Taco Line until it touches the top edge of your Taco. The D-pad moves it a little at a time.",
                         color = Color(0xFFDDDDE6), fontSize = 14.sp, lineHeight = 19.sp)
-                    Text("Every game, screen look and menu stays above this line.",
-                        color = Color(0xFFAAAAAA), fontSize = 13.sp)
+                    Text("The Taco Line is the bottom edge of the dark part. Every game, screen look and menu stays above it; " +
+                        "the coloured part below it is what the Taco covers.",
+                        color = Color(0xFFAAAAAA), fontSize = 13.sp, lineHeight = 17.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Button(onClick = save, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD25A),
                             contentColor = Color.Black)) { Text("✓ $saveLabel", fontWeight = FontWeight.Bold) }
@@ -113,49 +114,40 @@ fun TacoLineCalibrator(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Fine tune:", color = Color(0xFFAAAAAA), fontSize = 13.sp)
-                        OutlinedButton(onClick = { moveBy(-with(density) { 2.dp.toPx() }) }) { Text("▲") }
-                        OutlinedButton(onClick = { moveBy(with(density) { 2.dp.toPx() }) }) { Text("▼") }
+                        OutlinedButton(onClick = { moveBy(-with(density) { 1.dp.toPx() }) }) { Text("▲") }
+                        OutlinedButton(onClick = { moveBy(with(density) { 1.dp.toPx() }) }) { Text("▼") }
                     }
                 }
-                // The space your Taco Launcher menu gets: everything above the line.
-                Box(
-                    Modifier.fillMaxWidth().weight(1f).padding(start = 12.dp, end = 12.dp, bottom = 14.dp)
-                        .border(2.dp, Color(0xFF4CFF9A), RoundedCornerShape(10.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("Your menus and games use all of this space", color = Color(0xFF4CFF9A),
-                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, fontSize = 14.sp,
-                        modifier = Modifier.padding(8.dp))
-                }
             }
-            // Below the line: the Taco's part (stripes, so you can tell when it's covered).
-            Box(
-                Modifier.fillMaxWidth().weight(covered).background(Brush.linearGradient(
-                    listOf(Color(0xFFFFC83D), Color(0xFF8A5A00)),
-                    start = androidx.compose.ui.geometry.Offset(0f, 0f),
-                    end = androidx.compose.ui.geometry.Offset(40f, 40f),
-                    tileMode = TileMode.Repeated,
-                )),
-            )
+            // Below the line: the part the Taco covers. One plain colour, so its top edge is the
+            // only edge near the line.
+            Box(Modifier.fillMaxWidth().weight(covered).background(TACO_AREA))
         }
-        GlowLine(with(density) { (heightPx * (1f - covered)).toDp() }, active)
+        val linePx = heightPx * (1f - covered)
+        GlowLine(with(density) { linePx.toDp() }, active,
+            label = "Taco Line · ${linePx.toInt()} of $heightPx pixels from the top")
     }
 }
 
-/** The bright line with a round handle in the middle. Both glow while [active]. */
+/** The part of the screen under the Taco, in the setup screens. */
+val TACO_AREA = Color(0xFF2E5E8C)
+
+/**
+ * The line: a thin bright line whose bottom edge is exactly the saved edge (it's drawn fully
+ * above it, so nothing of it is in the covered part), with a small label above it on the left.
+ * It glows while [active] (being dragged or moved with the D-pad).
+ */
 @Composable
-fun GlowLine(lineTop: androidx.compose.ui.unit.Dp, active: Boolean, color: Color = Color(0xFFFFE680)) {
+fun GlowLine(lineTop: androidx.compose.ui.unit.Dp, active: Boolean, color: Color = Color.White, label: String? = null) {
     Box(Modifier.fillMaxSize()) {
-        if (active) Box(Modifier.fillMaxWidth().offset(y = lineTop - 9.dp).height(18.dp)
-            .background(Brush.verticalGradient(listOf(Color.Transparent, color.copy(alpha = 0.55f), Color.Transparent))))
-        Box(Modifier.fillMaxWidth().offset(y = lineTop - 3.dp).height(6.dp).background(if (active) Color.White else color))
-        val handleSize = if (active) 52.dp else 44.dp
-        if (active) Box(Modifier.align(Alignment.TopCenter).offset(y = lineTop - 36.dp).size(72.dp)
-            .background(Brush.radialGradient(listOf(color.copy(alpha = 0.7f), Color.Transparent)), CircleShape))
-        Box(
-            Modifier.align(Alignment.TopCenter).offset(y = lineTop - handleSize / 2).size(handleSize)
-                .background(if (active) Color.White else color, CircleShape).border(3.dp, Color.Black, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) { Text("⇕", color = Color.Black, fontSize = 22.sp, fontWeight = FontWeight.Black) }
+        if (active) Box(Modifier.fillMaxWidth().offset(y = lineTop - 16.dp).height(16.dp)
+            .background(Brush.verticalGradient(listOf(Color.Transparent, color.copy(alpha = 0.45f)))))
+        Box(Modifier.fillMaxWidth().offset(y = lineTop - 3.dp).height(3.dp).background(color))
+        if (label != null) Text(
+            label, color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.offset(x = 12.dp, y = lineTop - 27.dp)
+                .background(color, RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                .padding(horizontal = 8.dp, vertical = 3.dp),
+        )
     }
 }

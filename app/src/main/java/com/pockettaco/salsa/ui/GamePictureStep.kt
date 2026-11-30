@@ -148,13 +148,11 @@ fun GamePictureStep(
             drawRect(Color(0xFF9BBC0F), Offset(pic.left, pic.top), Size(pic.width(), pic.height()))
             drawRect(Color(0xFF306230), Offset(pic.left, pic.top), Size(pic.width(), pic.height()), style = Stroke(4f))
             // The Taco's part, under the Taco Line.
-            drawRect(Brush.linearGradient(listOf(Color(0xFFFFC83D), Color(0xFF8A5A00)),
-                start = Offset(0f, 0f), end = Offset(40f, 40f), tileMode = TileMode.Repeated),
-                Offset(0f, free), Size(w, h - free))
-            drawRect(Color(0xFFFFD25A), Offset(0f, free - 2f), Size(w, 4f))
+            drawRect(TACO_AREA, Offset(0f, free), Size(w, h - free))
         }
         // The line you drag: the free edge of the game area.
-        if (h > 0f) GlowLine(with(density) { lineY.toDp() }, active, color = GAME_AREA)
+        if (h > 0f) GlowLine(with(density) { lineY.toDp() }, active, color = GAME_AREA,
+            label = if (bottom) "Top of the game area" else "Bottom of the game area")
 
         // The controls sit in the part above the Taco Line, at the other end from the anchor
         // (over the empty part where there is one).
