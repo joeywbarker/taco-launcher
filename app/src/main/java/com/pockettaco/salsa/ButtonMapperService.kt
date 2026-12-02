@@ -171,9 +171,24 @@ class ButtonMapperService : AccessibilityService() {
         val pkg = event.packageName?.toString() ?: return
         // Keyboards, the status bar and system popups don't count as "the app in front".
         if (pkg == "com.android.systemui" || "inputmethod" in pkg || "honeyboard" in pkg) return
+        val before = foreground
         foreground = pkg
         pickerBar.onWindowChanged(pkg)
+        // Taco Launcher usually isn't the phone's home app, so when a game closes (Close Content,
+        // a crash, or Home) Android shows the phone's own home screen. Come straight back to
+        // Taco Launcher instead. Only right after a game: pressing Home again then leaves as usual.
+        if (ButtonMapperState.gameOpen && before != null && before == ButtonMapperState.gamePkg &&
+            pkg != packageName && pkg in homePackages()) {
+            ButtonMapperState.gameOpen = false
+            bringBack(attempt = 0)
+        }
     }
+    /** The phone's home screen app(s), e.g. Samsung's One UI Home. */
+    private fun homePackages(): Set<String> = runCatching {
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        packageManager.queryIntentActivities(home, 0).map { it.activityInfo.packageName }.toSet()
+    }.getOrDefault(emptySet())
+
     override fun onInterrupt() {}
     override fun onDestroy() { pickerBar.hide(); super.onDestroy() }
 }
