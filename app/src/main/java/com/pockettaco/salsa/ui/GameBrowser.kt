@@ -728,7 +728,7 @@ private fun launchGame(activity: MainActivity, system: GameSystem, emu: Emulator
     if (!warnedHotkeysOff && !isMapperOn(activity)) {
         warnedHotkeysOff = true
         Toast.makeText(activity, "Hotkeys are off: Android switched off Taco Launcher's button helper. " +
-            "Turn it back on in Settings → Shortcut buttons (or phone Settings → Accessibility).", Toast.LENGTH_LONG).show()
+            "Turn it back on in Settings → Controller & Taco Line (or phone Settings → Accessibility).", Toast.LENGTH_LONG).show()
     }
     if (emu == null) {
         runCatching { activity.startActivity(openWithAnyApp(game.uri)) }

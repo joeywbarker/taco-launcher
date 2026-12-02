@@ -91,7 +91,7 @@ object RetroArchPlacement {
         val folders = (listOfNotNull(activity.settings.folderFor(system.id), activity.settings.romFolder) +
             SYSTEMS.mapNotNull { activity.settings.folderFor(it.id) }).distinct().filter { it in writable }
         if (folders.isEmpty()) {
-            lastError = "no games folder Taco Launcher may write to. Settings → Setup & checkup fixes it"
+            lastError = "no games folder Taco Launcher may write to. Settings → Help & backup fixes it"
             return false
         }
         val screen = activity.windowManager.currentWindowMetrics.bounds
