@@ -30,6 +30,7 @@ To go back to your old home screen: Settings → Apps → Default apps → Home 
 
 - **Turns on by itself** when the Pocket Taco connects (put the Taco in Android mode: hold **M + A** for 2 seconds).
 - **Fits any phone.** Menus, game windows and game pictures all sit above the controller.
+- **All your apps, above the Taco:** the **Apps** tile lists every app on your phone, like your browser, and opens it above the controller.
 - **Fully controller-driven:** D-pad to move, A to pick, B to go back. Teach it your buttons and set hotkeys.
 - **Your games sorted by console:** GB, GBC, GBA, NES, SNES, Genesis, arcade and many more, with
   console artwork, Quick Start, Recent, Favorites and Random.
@@ -49,6 +50,7 @@ To go back to your old home screen: Settings → Apps → Default apps → Home 
 ## Known limits
 
 - Only tested on one phone so far (Galaxy S26 Ultra).
+- Fitting apps above the Taco uses pop-up windows, which Samsung phones support. On phones that don't allow them, apps open full screen.
 - Other controllers work if you turn on "Treat any controller like a Pocket Taco", but they haven't been tested much.
 
 ## Found a problem?

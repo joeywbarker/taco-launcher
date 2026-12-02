@@ -22,6 +22,8 @@ screen with all your apps.
   the Taco covers. Menus, game windows and game pictures all fit above it.
 - **Fully controller-driven.** Use the D-pad to move, A to pick and B to go back. You can teach
   it your buttons and map hotkeys like Exit game or Screenshot.
+- **All your other apps too.** The **Apps** tile lists every app on your phone (browser, music,
+  anything). With the Taco on, each opens in a window above the Taco Line.
 - **Your games, sorted by console.** Pick your games folder once and it sorts GBA, GBC, GB,
   NES, SNES, Genesis, arcade and more.
 - **RetroArch set up for you each launch, with no RetroArch settings to change:**

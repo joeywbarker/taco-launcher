@@ -341,8 +341,8 @@ private fun SystemsView(
                 }
             }
             item("emus") {
-                GameCard("Emulators", "$emulatorCount installed", EMULATORS_LOOK, tile = "EMU",
-                    onFocused = { onFocused(null, "Emulators", "$emulatorCount installed") }, onClick = onOpenApps)
+                GameCard("Apps", "Emulators, browser and every other app", EMULATORS_LOOK, tile = "📱",
+                    onFocused = { onFocused(null, "Apps", "Emulators, browser and every other app") }, onClick = onOpenApps)
             }
             item("settings") {
                 GameCard("Settings", "Screen size, games folder, controller, look", SETTINGS_LOOK, tile = "⚙",
@@ -527,7 +527,7 @@ private fun gridFit(w: Dp, h: Dp, cols: Int, rows: Int, count: Int, badge: Strin
     return best
 }
 
-/** Quick Start, Recent, Favorites, Random, Emulators and Settings as small icons on one line. */
+/** Quick Start, Recent, Favorites, Random, Apps and Settings as small icons on one line. */
 @Composable
 private fun ShortcutStrip(
     hasSystems: Boolean, lastPlayed: Game?, recentCount: Int, favoriteCount: Int, emulatorCount: Int,
@@ -569,8 +569,8 @@ private fun ShortcutStrip(
                     onFocused = { onFocused(null, "🎲 Random game", "Picks any game from any system") },
                     onClick = onRandom)
             }
-            Bubble(EMULATORS_LOOK, "Emulators", focusRequester = fr("emulators"), badge = "$emulatorCount", size = s, labelWidth = w, labelSize = ls, vPad = v, reserveBadgeRoom = true,
-                onFocused = { onFocused(null, "Emulators", "$emulatorCount installed") }, onClick = onOpenApps)
+            Bubble(EMULATORS_LOOK, "Apps", focusRequester = fr("emulators"), size = s, labelWidth = w, labelSize = ls, vPad = v, reserveBadgeRoom = true,
+                onFocused = { onFocused(null, "Apps", "Emulators, browser and every other app") }, onClick = onOpenApps)
             Bubble(SETTINGS_LOOK, "Settings", focusRequester = fr("settings"), size = s, labelWidth = w, labelSize = ls, vPad = v, reserveBadgeRoom = true,
                 onFocused = { onFocused(null, "Settings", "Screen size, games folder, controller, look") },
                 onClick = onOpenSettings)

@@ -22,3 +22,12 @@ fun openApp(context: Context, pkg: String) {
         context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
+
+/**
+ * Opens any app (browser, music, settings...) from the Taco menu. While the Taco is on it opens
+ * as a pop-up window filling the screen above the Taco Line; phones that don't allow pop-up
+ * windows open it full screen instead.
+ */
+fun openAppAboveTaco(activity: MainActivity, pkg: String) {
+    activity.packageManager.getLaunchIntentForPackage(pkg)?.let { openSystemScreen(activity, it) }
+}

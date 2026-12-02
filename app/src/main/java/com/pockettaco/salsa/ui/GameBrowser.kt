@@ -2,6 +2,8 @@ package com.pockettaco.salsa.ui
 
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -179,7 +181,7 @@ fun GameBrowser(
                         },
                         recentCount = recent.size,
                         onOpenRecent = { screen = Screen.Recent },
-                        onOpenApps = { screen = if (emulators.isEmpty()) Screen.GetEmulators else Screen.Apps },
+                        onOpenApps = { screen = Screen.Apps },
                         onOpenSettings = onOpenSettings,
                         onPickFolder = onPickFolder,
                         onRescan = onRescan,
@@ -897,13 +899,21 @@ private fun RetroArchSetupPrompt(
 private fun EmulatorList(activity: MainActivity, emulators: List<Emulator>, onGetMore: () -> Unit, onBack: () -> Unit) {
     val first = remember { FocusRequester() }
     LaunchedEffect(FocusKick.count.intValue) { runCatching { first.requestFocus() } }
+    // Every other app on the phone (browser, music, settings...), after the emulators.
+    val emuPkgs = remember(emulators) { emulators.map { it.pkg }.toSet() }
+    val otherApps = remember(emuPkgs) { loadApps(activity).filter { it.pkg !in emuPkgs } }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-            Text("Emulators", color = TextBright, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            Text("${emulators.size} installed", color = TextDim, fontSize = 13.sp)
+            Text("Apps", color = TextBright, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("${emulators.size} emulators · ${otherApps.size} other apps. Apps open above the Taco Line.",
+                color = TextDim, fontSize = 13.sp)
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 6.dp)) {
             item("back") { GameCard("Back", "or press B", SETTINGS_LOOK, tile = "←", onClick = onBack) }
+            if (emulators.isEmpty()) item("get") {
+                GameCard("Get emulators", "Games need an emulator app. Start with RetroArch.", EMULATORS_LOOK, tile = "↓",
+                    focusRequester = first, onClick = onGetMore)
+            }
             items(emulators, key = { it.pkg }) { emu ->
                 // Which systems use this emulator right now.
                 val usedFor = SYSTEMS.filter { currentEmulator(activity, it, emulators)?.pkg == emu.pkg }
@@ -914,7 +924,21 @@ private fun EmulatorList(activity: MainActivity, emulators: List<Emulator>, onGe
                     openAppFitted(activity, emu.pkg)
                 }
             }
-            item("more") { GameCard("Get more emulators", "Free downloads", EMULATORS_LOOK, tile = "↓", onClick = onGetMore) }
+            if (emulators.isNotEmpty()) item("more") {
+                GameCard("Get more emulators", "Free downloads", EMULATORS_LOOK, tile = "↓", onClick = onGetMore)
+            }
+            if (otherApps.isNotEmpty()) item("allHeader") {
+                Text("All apps", color = TextBright, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp))
+            }
+            items(otherApps, key = { "app:" + it.pkg }) { app ->
+                val icon = remember(app.pkg) {
+                    runCatching { app.icon.toBitmap(96, 96).asImageBitmap() }.getOrNull()
+                }
+                GameCard(app.label, null, SETTINGS_LOOK, image = icon) {
+                    openAppAboveTaco(activity, app.pkg)
+                }
+            }
         }
     }
 }
