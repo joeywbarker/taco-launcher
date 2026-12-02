@@ -11,10 +11,18 @@ and you get a normal home screen.
 
 ## Install
 
-1. Download the **.apk** file below (under *Assets*) on your phone and open it.
-2. If Android asks, allow installing apps from your browser or files app.
+1. On your phone, download the **TacoLauncher-v1.0.___.apk** file below (under *Assets*) and open it.
+2. If Android asks, allow installing apps from your browser or files app. If Google Play Protect says it
+   doesn't recognise the app, tap **More details → Install anyway** (normal for apps not from the Play Store).
 3. Press Home, choose **Taco Launcher**, and tap **Always**.
-4. Follow the short first-run setup. It asks how much of the screen your Taco covers, with a live preview.
+4. Follow the short first-time setup, all with the controller and the Taco attached:
+   - **Set the Taco Line:** drag a line to the top edge of your controller, so everything fits above it on your phone.
+   - **Pick your games folder** in one tap, and your games are sorted by console.
+   - **RetroArch check:** it tells you in plain words if RetroArch or a core is missing, and how to fix it.
+
+   You can run the setup again any time from Settings.
+
+**Already have it?** Download the newer file and open it. It installs over the old version and keeps your settings.
 
 To go back to your old home screen: Settings → Apps → Default apps → Home app.
 
@@ -41,7 +49,7 @@ To go back to your old home screen: Settings → Apps → Default apps → Home 
 ## Known limits
 
 - Only tested on one phone so far (Galaxy S26 Ultra).
-- Other controllers work if you turn on "Treat any controller as a Pocket Taco", but they haven't been tested much.
+- Other controllers work if you turn on "Treat any controller like a Pocket Taco", but they haven't been tested much.
 
 ## Found a problem?
 

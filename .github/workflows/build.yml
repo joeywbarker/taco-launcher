@@ -81,6 +81,11 @@ jobs:
 
       # Its own release per version. github.com/joeywbarker/taco-launcher/releases/latest
       # always opens the newest one.
+      # Put this build's version number into the release page text.
+      - name: Fill in the version in the release notes
+        if: github.ref == 'refs/heads/main'
+        run: sed -i "s/v1\.0\.___/v1.0.${{ github.run_number }}/g" .github/RELEASE_NOTES.md
+
       - name: Publish this version
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
