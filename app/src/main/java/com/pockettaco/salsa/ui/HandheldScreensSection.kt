@@ -8,7 +8,7 @@ import com.pockettaco.salsa.HardwareLooks
 import com.pockettaco.salsa.MainActivity
 
 /**
- * Settings → Playing games → Extra options for RetroArch → Real console screen looks: Taco Launcher's real-hardware look for each handheld system in
+ * Settings → Games & Emulators → RetroArch Integration → Real console screen looks: Taco Launcher's real-hardware look for each handheld system in
  * RetroArch (LCD colors, pixel grid, console border) and how big the picture is.
  */
 @Composable

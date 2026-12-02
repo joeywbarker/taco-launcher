@@ -276,8 +276,8 @@ fun SlideshowSettings() {
 fun StartSpotSettings() {
     var picking by remember { mutableStateOf(false) }
     val spot = Custom.startSpot
-    SettingHeader("When the app opens",
-        "Pick what's selected when the app opens. You can also press Start on any console or top-row button " +
+    SettingHeader("Starts on",
+        "Which console or screen is picked when Taco Launcher opens. You can also press Start on any console " +
             "and choose \"Always start here\".")
     GameCard("Starts on: ${com.pockettaco.salsa.startSpotName(spot)}",
         if (picking) "Pick one below" else "Press to change", SETTINGS_LOOK, tile = "⌂") { picking = !picking }
@@ -295,8 +295,7 @@ fun StartSpotSettings() {
         }
     }
     if (spot?.startsWith("sys:") == true) SettingSwitch("Open straight into its game list",
-        "Skip the home screen: Taco Launcher opens inside ${com.pockettaco.salsa.startSpotName(spot)}'s games. " +
-            "Press B to get to the home screen.",
+        "Skips the home screen and opens ${com.pockettaco.salsa.startSpotName(spot)}'s games. Press B for the home screen.",
         Custom.startInList, Applies.RESTART) { Custom.startInList = it }
     else Text("Pick a console above to be able to open straight into its game list.",
         color = TextDim, fontSize = 12.sp)
