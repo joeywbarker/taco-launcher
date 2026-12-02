@@ -189,9 +189,12 @@ private fun RowScope.SystemPane(
                     .combinedClickable(onClick = { onOpenSystem(system) })
                     .padding(horizontal = 6.dp, vertical = 3.dp))
         }
-        LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
-            itemsIndexed(more, key = { i, g -> "$i:" + g.file }) { _, game ->
-                GoldGameRow(game) { onPlayGame(game) }
+        // Only as many games as fit, no scrolling: D-pad down from the last one goes straight to
+        // the bar along the bottom. "View all" has the rest.
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            val fit = (maxHeight.value / 50f).toInt().coerceAtLeast(1)
+            Column(Modifier.fillMaxWidth()) {
+                more.take(fit).forEach { game -> GoldGameRow(game) { onPlayGame(game) } }
             }
         }
     }

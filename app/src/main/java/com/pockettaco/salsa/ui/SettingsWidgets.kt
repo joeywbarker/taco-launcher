@@ -3,6 +3,9 @@ package com.pockettaco.salsa.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.composed
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -40,17 +43,32 @@ fun SettingHeader(title: String, about: String? = null) {
     }
 }
 
-/** An on/off setting with a plain explanation under it. */
+/** The colour that marks what the D-pad is on. */
+val FocusYellow = Color(0xFFFFD25A)
+
+/**
+ * Shows clearly which item the D-pad is on: a thick yellow outline and a light glow.
+ * Put it before the clickable / toggleable modifier.
+ */
+fun Modifier.focusRing(shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(10.dp)): Modifier = composed {
+    val focused = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    this.onFocusChanged { focused.value = it.isFocused }
+        .then(if (focused.value) Modifier.background(FocusYellow.copy(alpha = 0.12f), shape).border(3.dp, FocusYellow, shape)
+              else Modifier)
+}
+
+/** An on/off setting with a plain explanation under it. The whole row is one button. */
 @Composable
 fun SettingSwitch(title: String, about: String, checked: Boolean, applies: Applies? = Applies.NOW, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().focusRing()
+        .toggleable(value = checked, onValueChange = onChange).padding(6.dp)) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
             Text(title, color = Color.White)
             Text(about, color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(2.dp))
             AppliesTag(applies)
         }
-        Switch(checked, onChange)
+        Switch(checked, onCheckedChange = null)
     }
 }
 
@@ -74,6 +92,7 @@ fun <T> SettingChoice(
                 Column(
                     Modifier.weight(1f).clip8()
                         .border(if (on) 2.dp else 1.dp, if (on) Color.White else Color(0xFF444444), RoundedCornerShape(10.dp))
+                        .focusRing()
                         .clickable { onPick(value) }.padding(6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
