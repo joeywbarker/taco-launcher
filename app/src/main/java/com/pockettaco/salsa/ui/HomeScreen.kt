@@ -215,6 +215,8 @@ fun HomeScreen(
                         "view" -> Custom.nextView()
                         "az" -> Custom.order = systems.sortedBy { systemName(it.first).lowercase() }.map { it.first.id }
                         "count" -> Custom.order = systems.sortedByDescending { it.second.size }.map { it.first.id }
+                        "maker" -> Custom.order = sortByMaker(systems.map { it.first.id })
+                        "gen" -> Custom.order = sortByGeneration(systems.map { it.first.id })
                         "reset" -> Custom.order = emptyList()
                         "unhide" -> Custom.hidden = emptySet()
                     }
@@ -653,6 +655,8 @@ private fun SystemMenu(activity: MainActivity, system: GameSystem?, gameCount: I
         }
         add(Triple("view", "Switch view", "Now: ${Custom.homeView.label}" + if (Custom.viewLocked) " (locked, Select won't change it)" else " (or press Select)"))
         add(Triple("az", "Sort A to Z", null))
+        add(Triple("maker", "Sort by maker", "Nintendo, Sega, Sony, Atari..."))
+        add(Triple("gen", "Sort by generation", "Oldest consoles first, newest last"))
         add(Triple("count", "Sort by number of games", null))
         add(Triple("reset", "Usual order", null))
         if (Custom.hidden.isNotEmpty()) add(Triple("unhide", "Show hidden systems", "${Custom.hidden.size} hidden"))

@@ -20,6 +20,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -76,6 +82,13 @@ fun GoldHome(
             // ---- Consoles, down the left ----
             val listState = rememberLazyListState(
                 initialFirstVisibleItemIndex = systems.indexOfFirst { it.first.id == selectedId }.coerceAtLeast(0))
+            // Up on the first console jumps to the last one, and Down on the last back to the first.
+            val scope = rememberCoroutineScope()
+            var wrapTo by remember { mutableStateOf<String?>(null) }
+            fun wrap(index: Int) {
+                val target = systems.getOrNull(index) ?: return
+                scope.launch { listState.scrollToItem(index); wrapTo = target.first.id }
+            }
             LazyColumn(
                 Modifier.width(84.dp).fillMaxHeight().background(Gold.Panel),
                 state = listState,
@@ -85,12 +98,25 @@ fun GoldHome(
                 if (systems.isEmpty()) item {
                     GoldButton("+", "ADD GAMES", Modifier.focusRequester(first), onClick = onPickFolder)
                 }
-                itemsIndexed(systems, key = { _, s -> s.first.id }) { _, (system, games) ->
+                itemsIndexed(systems, key = { _, s -> s.first.id }) { index, (system, games) ->
                     val name = systemName(system)
                     val isSel = system.id == selected?.first?.id
+                    val own = remember { FocusRequester() }
+                    LaunchedEffect(wrapTo) {
+                        if (wrapTo == system.id) { runCatching { own.requestFocus() }; wrapTo = null }
+                    }
                     SidebarSystem(
                         system.id, name, isSel,
-                        modifier = if (system.id == selected?.first?.id) Modifier.focusRequester(first) else Modifier,
+                        modifier = (if (system.id == selected?.first?.id) Modifier.focusRequester(first) else Modifier)
+                            .focusRequester(own)
+                            .onPreviewKeyEvent { e ->
+                                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                when {
+                                    e.key == Key.DirectionUp && index == 0 && systems.size > 1 -> { wrap(systems.lastIndex); true }
+                                    e.key == Key.DirectionDown && index == systems.lastIndex && systems.size > 1 -> { wrap(0); true }
+                                    else -> false
+                                }
+                            },
                         onFocus = {
                             selectedId = system.id
                             onFocused(system.id, name, "${games.size} games")
