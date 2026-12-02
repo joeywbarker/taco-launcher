@@ -47,6 +47,23 @@ jobs:
 
       # Two copies: one with the version in its name (a new file name every update),
       # and one always called TacoLauncher.apk for the never-changing link.
+      # The Play Store takes an app bundle (.aab) instead of an APK. Kept separate so a problem
+      # here never stops the APK from being published.
+      - name: Build Play Store bundle
+        continue-on-error: true
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          gradle :app:bundleRelease -PbuildNumber=${{ github.run_number }}
+          cp app/build/outputs/bundle/release/app-release.aab TacoLauncher-v1.0.${{ github.run_number }}-playstore.aab
+
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: TacoLauncher-playstore
+          path: TacoLauncher-v1.0.${{ github.run_number }}-playstore.aab
+          if-no-files-found: ignore
+
       - name: Rename APK
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk TacoLauncher.apk
