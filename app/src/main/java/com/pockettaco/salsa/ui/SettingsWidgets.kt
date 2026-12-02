@@ -51,9 +51,9 @@ val FocusYellow = Color(0xFFFFD25A)
  * Put it before the clickable / toggleable modifier.
  */
 fun Modifier.focusRing(shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(10.dp)): Modifier = composed {
-    var focused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    this.onFocusChanged { focused = it.isFocused }
-        .then(if (focused) Modifier.background(FocusYellow.copy(alpha = 0.12f), shape).border(3.dp, FocusYellow, shape)
+    val focused = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    this.onFocusChanged { focused.value = it.isFocused }
+        .then(if (focused.value) Modifier.background(FocusYellow.copy(alpha = 0.12f), shape).border(3.dp, FocusYellow, shape)
               else Modifier)
 }
 
