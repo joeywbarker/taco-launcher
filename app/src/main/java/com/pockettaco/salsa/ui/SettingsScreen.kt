@@ -41,25 +41,31 @@ import com.pockettaco.salsa.setAppIcon
 import com.pockettaco.salsa.canAppearOnTop
 import com.pockettaco.salsa.hasBluetoothPermission
 
-/** One entry in Settings: its key, title, the line under the title, and the tile on the card. */
-private data class SettingsPage(val key: String, val title: String, val about: String, val tile: String)
+/**
+ * One entry in Settings: its key, title, what it changes (shown first, so it's always clear
+ * whether a setting is for Taco Launcher, RetroArch or everything), what's in it, and its tile.
+ */
+private data class SettingsPage(val key: String, val title: String, val scope: String, val about: String, val tile: String)
 
 /** The main Settings list, top to bottom. */
 private val SETTINGS_PAGES = listOf(
-    SettingsPage("controller", "Controls",
-        "Buttons, button mapping, favorite button, auto-open when the Taco connects, and touch", "🎮"),
-    SettingsPage("screen", "Screen",
-        "Taco mode or full screen, the Taco Line, and where games sit above it", "📏"),
-    SettingsPage("retroarch", "RetroArch",
-        "Game picture, hotkeys, saving and resuming, and real console screen looks", "▶"),
-    SettingsPage("games", "Games & folders",
-        "Your games folder, rescan, game names, box art, and which app plays each system", "📁"),
-    SettingsPage("look", "Home screen",
-        "View, background, console pictures, what opens first, app icon, and the intro", "🎨"),
-    SettingsPage("check", "Setup & checkup",
-        "Run the setup again, or check whether anything is missing (RetroArch, cores, games folder, permissions)", "✓"),
-    SettingsPage("backup", "Backup & restore", "Save all your settings to a file, or load them back", "💾"),
-    SettingsPage("about", "About", "Version and credits", "ℹ"),
+    SettingsPage("controller", "Taco Launcher controls", "Taco Launcher's menus only",
+        "teach buttons, A and B, favorite button, touch, opening when the Taco connects", "🎮"),
+    SettingsPage("shortcuts", "Shortcut buttons", "Work in every game and app",
+        "leave a game, emulator menu, Home, screenshot, volume and more", "⌨"),
+    SettingsPage("screen", "Screen layout", "Taco Launcher and all games",
+        "Taco mode or full screen, the Taco Line, game window size and position", "📏"),
+    SettingsPage("retroarch", "RetroArch games", "RetroArch only",
+        "game picture, hotkeys, saving and resuming, real console screen looks", "▶"),
+    SettingsPage("games", "Game library", "Taco Launcher's game lists",
+        "games folder, game names, box art, which emulator plays each system", "📁"),
+    SettingsPage("look", "Taco Launcher look", "Taco Launcher only",
+        "home screen view, background, console pictures, what opens first, app icon, intro", "🎨"),
+    SettingsPage("check", "Setup & checkup", "Everything",
+        "run the setup again, or check whether anything is missing (RetroArch, cores, games folder, permissions)", "✓"),
+    SettingsPage("backup", "Backup & restore", "All Taco Launcher settings",
+        "save them to a file, or load them back", "💾"),
+    SettingsPage("about", "About", "Taco Launcher", "version and credits", "ℹ"),
 )
 
 /** Pages opened from inside another page (not on the main list), and the page Back returns to. */
@@ -129,8 +135,13 @@ fun SettingsScreen(
         }
         when (page) {
             null -> SETTINGS_PAGES.forEach { p ->
-                GameCard(p.title, p.about, SETTINGS_LOOK, tile = p.tile) { page = p.key }
+                GameCard(p.title, "${p.scope}: ${p.about}", SETTINGS_LOOK, tile = p.tile) { page = p.key }
             }
+            else -> SETTINGS_PAGES.firstOrNull { it.key == page }?.let { p ->
+                Text("Changes: ${p.scope}", color = Color(0xFF8FD3FF), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        when (page) {
             "check" -> {
                 GameCard("Run the setup again", "Walks you through the first-time setup again, step by step. Your other settings are kept. Taco Launcher restarts.",
                     SETTINGS_LOOK, tile = "🧭") {
@@ -147,8 +158,8 @@ fun SettingsScreen(
             "controller" -> {
             MenuButtonsSection(activity)
             FavoriteButtonSection(activity)
-            ButtonMappingSection(activity)
-            SettingHeader("Connecting")
+            TouchControlsSection(activity)
+            SettingHeader("When the Taco connects")
             SettingSwitch("Open Taco Launcher when the Taco connects",
                 "Clip the Taco on and Taco Launcher comes up by itself. If it's already open, nothing changes.",
                 openOnConnect) { openOnConnect = it; activity.settings.openOnConnect = it }
@@ -176,8 +187,8 @@ fun SettingsScreen(
                 color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
             Text("Controllers your phone can see: ${devices.joinToString().ifEmpty { "none" }}",
                 color = Color(0xFF777777), style = MaterialTheme.typography.bodySmall)
-            TouchControlsSection(activity)
             }
+            "shortcuts" -> ButtonMappingSection(activity)
             "screen" -> {
             ScreenModeSection(activity)
             SettingHeader("Taco Line", "The line where the top of your Pocket Taco sits. Menus and games always stay above it.")
@@ -195,6 +206,8 @@ fun SettingsScreen(
                 "For emulator apps other than RetroArch. On: they open in a pop-up window that fits above the " +
                     "Taco Line, so nothing is hidden behind it. Off: they use the whole screen.",
                 fit, Applies.NEXT_GAME) { fit = it; activity.settings.fitEmulators = it }
+            GameCard("More picture options for RetroArch games", "Picture position, game picture and real console " +
+                "screen looks are on the RetroArch games page.", SETTINGS_LOOK, tile = "▶") { page = "retroarch" }
             }
             "games" -> {
             SettingHeader("Games folder", "Main folder: ${com.pockettaco.salsa.folderLabel(activity.settings.romFolder)}")
@@ -291,7 +304,7 @@ private fun RetroArchGamesSection(activity: MainActivity, onAdjustPicture: () ->
         SettingChoice("Picture position",
             "Used for every game. To pick a different one for a single game, hold A on it and choose Screen layout.",
             listOf(
-                Triple("auto", "Auto", "Keeps the game's shape, in the game window set on the Screen page."),
+                Triple("auto", "Auto", "Keeps the game's shape, in the game window set on the Screen layout page."),
                 Triple("top", "Top", "Keeps the game's shape, starting at the very top of the screen."),
                 Triple("tall", "Tall", "Fills from the top of the screen down to the Taco Line. Best for upright arcade games like 1941."),
             ), picture, Applies.NEXT_GAME,
@@ -303,7 +316,7 @@ private fun RetroArchGamesSection(activity: MainActivity, onAdjustPicture: () ->
     }
 
     SettingHeader("Hotkeys", "Select + Start opens RetroArch's menu. Home leaves the game and brings you back here. " +
-        "These need button mapping turned on (Controls page).")
+        "These need button mapping turned on (Shortcut buttons page).")
     SettingSwitch("Let Taco Launcher handle the menu and quitting",
         "On: Select + Start opens RetroArch's menu, and leaving a game closes RetroArch fully so the next game " +
             "starts cleanly (no black screen). Locking the phone also closes the game, so turn on " +

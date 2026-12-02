@@ -115,7 +115,7 @@ fun FirstRunSetup(
             GameCard(if (hasFolder) "Pick a different folder" else "Pick my games folder",
                 if (hasFolder) "✓ Folder chosen" else "Opens Android's folder picker. Then tap \"Use this folder\" in the yellow bar above the Taco, or press Start.",
                 SETTINGS_LOOK, tile = "📁", focusRequester = if (hasFolder) null else first) { onPickFolder() }
-            if (!hasFolder) GameCard("Skip for now", "You can pick it later in Settings → Games & folders",
+            if (!hasFolder) GameCard("Skip for now", "You can pick it later in Settings → Game library",
                 SETTINGS_LOOK, tile = "▶") { step = 4 }
             ScanSummary(hasFolder, scanState, library)
         }
