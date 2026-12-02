@@ -79,6 +79,7 @@ val SYSTEM_LOOKS = mapOf(
     "c64" to SystemLook("C64", Color(0xFFA1887F), Color(0xFF3E2723)),
 )
 val EMULATORS_LOOK = SystemLook("EMU", Color(0xFF3DDCFF), Color(0xFF0A6E9E))
+val APPS_LOOK = SystemLook("APPS", Color(0xFF3DDCFF), Color(0xFF0A6E9E))
 val SETTINGS_LOOK = SystemLook("⚙", Color(0xFF9AA3B5), Color(0xFF3C4354))
 
 fun lookFor(id: String): SystemLook {
