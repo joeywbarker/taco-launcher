@@ -120,6 +120,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         settings = Settings(this)
         BoxArt.init(this)
+        // Read the phone's app list in the background now, so the Apps screen opens at once.
+        AppCache.warmUp(this)
         Custom.init(this)
         GameNames.load(settings)
         TouchControls.load(settings)

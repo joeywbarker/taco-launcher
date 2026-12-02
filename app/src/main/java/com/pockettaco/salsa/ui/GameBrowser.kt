@@ -901,11 +901,19 @@ private fun EmulatorList(activity: MainActivity, emulators: List<Emulator>, onGe
     LaunchedEffect(FocusKick.count.intValue) { runCatching { first.requestFocus() } }
     // Every other app on the phone (browser, music, settings...), after the emulators.
     val emuPkgs = remember(emulators) { emulators.map { it.pkg }.toSet() }
-    val otherApps = remember(emuPkgs) { loadApps(activity).filter { it.pkg !in emuPkgs } }
+    // Read in the background: with lots of apps this takes seconds and used to freeze the screen.
+    val allApps by produceState(com.pockettaco.salsa.AppCache.apps, activity) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { com.pockettaco.salsa.AppCache.refresh(activity) }.getOrNull()
+        } ?: value ?: emptyList()
+    }
+    val loadingApps = allApps == null
+    val otherApps = remember(emuPkgs, allApps) { allApps.orEmpty().filter { it.pkg !in emuPkgs } }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
             Text("Apps", color = TextBright, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            Text("${emulators.size} emulators · ${otherApps.size} other apps. Apps open above the Taco Line.",
+            Text(if (loadingApps) "${emulators.size} emulators. Loading your other apps…"
+                else "${emulators.size} emulators · ${otherApps.size} other apps. Apps open above the Taco Line.",
                 color = TextDim, fontSize = 13.sp)
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 6.dp)) {
@@ -930,6 +938,10 @@ private fun EmulatorList(activity: MainActivity, emulators: List<Emulator>, onGe
             }
             if (emulators.isNotEmpty()) item("more") {
                 GameCard("Get more emulators", "Free downloads", EMULATORS_LOOK, tile = "↓", onClick = onGetMore)
+            }
+            if (loadingApps) item("loading") {
+                Text("Loading your apps…", color = TextDim, fontSize = 15.sp,
+                    modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp))
             }
             if (otherApps.isNotEmpty()) item("allHeader") {
                 Text("All apps", color = TextBright, fontSize = 18.sp, fontWeight = FontWeight.Bold,

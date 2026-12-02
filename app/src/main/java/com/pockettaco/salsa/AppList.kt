@@ -17,6 +17,26 @@ fun loadApps(context: Context): List<AppEntry> {
         .sortedBy { it.label.lowercase() }
 }
 
+/**
+ * The phone's app list, kept between visits. Reading every app's name and icon takes several
+ * seconds on a phone with lots of apps, so it's read in the background (when Taco Launcher
+ * starts, and again each time the Apps screen opens) and the screen shows the last list at once.
+ */
+object AppCache {
+    @Volatile var apps: List<AppEntry>? = null
+        private set
+
+    /** Reads the list again. Slow: call off the main thread. */
+    fun refresh(context: Context): List<AppEntry> =
+        loadApps(context.applicationContext).also { apps = it }
+
+    fun warmUp(context: Context) {
+        if (apps != null) return
+        val app = context.applicationContext
+        Thread { runCatching { refresh(app) } }.apply { priority = Thread.MIN_PRIORITY }.start()
+    }
+}
+
 fun openApp(context: Context, pkg: String) {
     context.packageManager.getLaunchIntentForPackage(pkg)?.let {
         context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
