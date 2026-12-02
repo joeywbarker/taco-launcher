@@ -52,10 +52,10 @@ private data class SettingsPage(val key: String, val title: String, val scope: S
  * Every setting lives behind exactly one of them.
  */
 private val SETTINGS_PAGES = listOf(
-    SettingsPage("taco", "Controller & Taco Line", "Your Pocket Taco and the screen space it covers",
-        "buttons, shortcut buttons, the Taco Line, full screen mode", "🌮"),
-    SettingsPage("app", "Menus & look", "Taco Launcher's own screens",
-        "home screen, background, console pictures, touch, game lists, app icon", "🎨"),
+    SettingsPage("taco", "Controls & Taco Line", "Your Pocket Taco, touch, and the screen space the Taco covers",
+        "buttons, touch, shortcut buttons, the Taco Line, full screen mode", "🌮"),
+    SettingsPage("app", "Home screen & game lists", "Taco Launcher's home screen and game lists",
+        "layout, background, console pictures, when the app opens, game names, box art", "🏠"),
     SettingsPage("games", "Games & emulators", "How games are found and how they play",
         "games folder, which emulator plays what, game window, RetroArch settings", "🎮"),
     SettingsPage("help", "Help & backup", "Setup, checkup and your settings file",
@@ -151,6 +151,7 @@ fun SettingsScreen(
                 force) { force = it; activity.settings.forceTacoMode = it; activity.watcher.refresh() }
             ScreenModeSection(activity)
             MenuButtonsSection(activity)
+            TouchControlsSection(activity)
             SettingHeader("When the Taco connects")
             SettingSwitch("Open Taco Launcher when the Taco connects",
                 "Clip the Taco on and Taco Launcher comes up by itself. If it's already open, nothing changes.",
@@ -185,15 +186,10 @@ fun SettingsScreen(
             // ---- Taco Launcher: this app's own look and behaviour ----
             "app" -> {
                 HomeLookSection(activity)
+                SettingHeader("Console pictures")
                 GameCard("Console pictures", "Turn pictures off, change their order, add your own, and the slideshow",
                     SETTINGS_LOOK, tile = "🖼") { page = "pictures" }
                 StartSpotSettings()
-                SettingHeader("Game lists")
-                FavoriteButtonSection(activity)
-                GameNamesSection(activity)
-                BoxArtSection(activity)
-                TouchControlsSection(activity)
-                SettingHeader("Starting up")
                 var skipSplash by remember { mutableStateOf(!activity.settings.showSplash) }
                 SettingSwitch("Skip the intro",
                     "On: Taco Launcher opens straight to the home screen, without the intro animation.",
@@ -203,7 +199,7 @@ fun SettingsScreen(
                     "On: when you switch to another app or home screen, Taco Launcher stays where you left it instead " +
                         "of Android closing it. A small note shows in your notifications; tap it to come back.",
                     keepRunning) { keepRunning = it; activity.settings.keepRunning = it; com.pockettaco.salsa.KeepAliveService.update(activity) }
-            SettingHeader("App icon", "The icon on your phone's home screen and app list.")
+            Text("App icon (the icon you tap on your phone to open Taco Launcher)", color = Color.White)
             var icon by remember { mutableStateOf(currentAppIcon(activity)) }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AppIcon.entries.forEach { option ->
@@ -228,6 +224,10 @@ fun SettingsScreen(
             }
             Text("Your phone can take a few seconds to show the new icon.",
                 color = Color(0xFF777777), style = MaterialTheme.typography.bodySmall)
+                SettingHeader("Game lists")
+                FavoriteButtonSection(activity)
+                GameNamesSection(activity)
+                BoxArtSection(activity)
             }
             "pictures" -> ConsolePicturesPage(activity)
 
@@ -324,7 +324,7 @@ private fun RetroArchGamesSection(activity: MainActivity, onAdjustPicture: () ->
     }
 
     SettingHeader("Hotkeys", "Select + Start opens RetroArch's menu. Home leaves the game and brings you back here. " +
-        "These need shortcut buttons turned on (Controller & Taco Line page).")
+        "These need shortcut buttons turned on (Controls & Taco Line page).")
     SettingSwitch("Let Taco Launcher handle the menu and quitting",
         "On: Select + Start opens RetroArch's menu, and leaving a game closes RetroArch fully so the next game " +
             "starts cleanly (no black screen). Locking the phone also closes the game, so turn on " +
@@ -398,7 +398,7 @@ private fun HomeLookSection(activity: MainActivity) {
     }
     var confirmReset by remember { mutableStateOf(false) }
 
-    SettingHeader("View", "How consoles are shown on the home screen. Tip: on the home screen, Select switches " +
+    SettingHeader("Home screen layout", "How consoles are shown on the home screen. Tip: on the home screen, Select switches " +
         "the view, and Start (or holding a console) opens its menu.")
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         com.pockettaco.salsa.HomeView.entries.forEach { v ->

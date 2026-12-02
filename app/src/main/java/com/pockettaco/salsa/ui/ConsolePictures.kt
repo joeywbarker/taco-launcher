@@ -276,7 +276,7 @@ fun SlideshowSettings() {
 fun StartSpotSettings() {
     var picking by remember { mutableStateOf(false) }
     val spot = Custom.startSpot
-    SettingHeader("When Taco Launcher opens",
+    SettingHeader("When the app opens",
         "Pick what's selected when the app opens. You can also press Start on any console or top-row button " +
             "and choose \"Always start here\".")
     GameCard("Starts on: ${com.pockettaco.salsa.startSpotName(spot)}",
