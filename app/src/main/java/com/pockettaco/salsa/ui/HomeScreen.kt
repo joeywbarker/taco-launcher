@@ -96,6 +96,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onPickFolder: () -> Unit,
     onRescan: () -> Unit,
+    onPlayGame: (Game) -> Unit = {},
 ) {
     val view = Custom.homeView
     val systems = arrange(library.entries.map { it.key to it.value })
@@ -146,7 +147,8 @@ fun HomeScreen(
         when (val p = panel) {
             null -> {
                 // Name and details on one line, to save room (the Taco covers a lot of screen).
-                androidx.compose.foundation.layout.BoxWithConstraints(
+                // Black & Gold shows the console's name in its own big heading instead.
+                if (view != HomeView.GOLD) androidx.compose.foundation.layout.BoxWithConstraints(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     val density = androidx.compose.ui.platform.LocalDensity.current
                     val tf = fitFont(title, maxWidth * 0.55f, 20f, 12f)
@@ -179,6 +181,7 @@ fun HomeScreen(
                     onOpenApps = onOpenApps,
                     onOpenSettings = onOpenSettings,
                     onPickFolder = onPickFolder,
+                    onPlayGame = onPlayGame,
                 )
             }
             is Panel.Menu -> SystemMenu(
@@ -270,6 +273,7 @@ private fun SystemsView(
     onOpenApps: () -> Unit,
     onOpenSettings: () -> Unit,
     onPickFolder: () -> Unit,
+    onPlayGame: (Game) -> Unit = {},
 ) {
     val first = remember { FocusRequester() }
     val focusIndex = systems.indexOfFirst { it.first.id == focusedId }.coerceAtLeast(0)
@@ -299,6 +303,12 @@ private fun SystemsView(
     val empty = systems.isEmpty() && !scan.scanning
     val addTitle = "Add your games"
     val addSub = if (scan.hasFolder) "No games found in that folder" else "Pick your games folder once"
+
+    if (view == HomeView.GOLD) {
+        GoldHome(systems, focusedId, first, onFocused, onOpenSystem, onPlayGame, onMenu, lastPlayed, onLastPlayed,
+            onOpenFavorites, onOpenRecent, onRandom, onOpenApps, onOpenSettings, onPickFolder)
+        return
+    }
 
     if (view == HomeView.LIST) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 4.dp)) {

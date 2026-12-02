@@ -18,7 +18,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** How the home screen shows systems. Select on the controller steps through these. */
-enum class HomeView(val label: String) { CAROUSEL("Carousel"), BIG("Big icons"), SMALL("Small icons"), LIST("List") }
+enum class HomeView(val label: String) { CAROUSEL("Carousel"), BIG("Big icons"), SMALL("Small icons"), LIST("List"), GOLD("Black & Gold") }
 
 /** How a system's game list looks. Select on the controller steps through these. */
 enum class GameView(val label: String) { LIST("List"), GRID("Grid"), COMPACT("Compact") }
