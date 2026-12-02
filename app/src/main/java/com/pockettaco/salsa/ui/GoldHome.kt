@@ -182,8 +182,13 @@ private fun SidebarSystem(
 private fun RowScope.SystemPane(
     system: GameSystem, games: List<Game>, onOpenSystem: (GameSystem) -> Unit, onPlayGame: (Game) -> Unit,
 ) {
-    val featured = remember(system.id, games, Custom.version.intValue) {
-        games.firstOrNull { Custom.isFavorite(it) } ?: games.firstOrNull()
+    // The game you played last on this console (or, if none yet, your first favorite).
+    // Nothing is shown until you've played or starred something here.
+    val lastHere = remember(system.id, games, Custom.version.intValue) {
+        Custom.recentIn(mapOf(system to games)).firstOrNull()
+    }
+    val featured = lastHere ?: remember(system.id, games, Custom.version.intValue) {
+        games.firstOrNull { Custom.isFavorite(it) }
     }
     val more = remember(featured, games) { games.filter { it != featured }.take(30) }
     Column(Modifier.weight(1f).fillMaxHeight().padding(start = 14.dp, end = 12.dp, top = 4.dp)) {
@@ -203,7 +208,7 @@ private fun RowScope.SystemPane(
         }
         Text("${games.size} GAMES", color = Gold.Dim, fontSize = 11.sp, letterSpacing = 1.5.sp)
         Spacer(Modifier.height(8.dp))
-        if (featured != null) FeaturedCard(featured) { onPlayGame(featured) }
+        if (featured != null) FeaturedCard(featured, if (lastHere != null) "LAST PLAYED" else "★ FAVORITE") { onPlayGame(featured) }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("MORE GAMES", color = Gold.Main, fontSize = 11.sp, letterSpacing = 1.5.sp, modifier = Modifier.weight(1f))
@@ -227,7 +232,7 @@ private fun RowScope.SystemPane(
 }
 
 @Composable
-private fun FeaturedCard(game: Game, onPlay: () -> Unit) {
+private fun FeaturedCard(game: Game, heading: String, onPlay: () -> Unit) {
     val context = LocalContext.current
     val cover = rememberBoxArt(context, game)
     var focused by remember { mutableStateOf(false) }
@@ -243,7 +248,7 @@ private fun FeaturedCard(game: Game, onPlay: () -> Unit) {
         Thumb(cover ?: Custom.icon(game.system.id), game, 64.dp)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(if (Custom.isFavorite(game)) "★ FEATURED" else "FEATURED", color = Gold.Main, fontSize = 10.sp,
+            Text(heading, color = Gold.Main, fontSize = 10.sp,
                 letterSpacing = 1.5.sp)
             Text(game.label, color = Gold.Text, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
                 fontSize = 17.sp, maxLines = 2, lineHeight = 20.sp, overflow = TextOverflow.Ellipsis)
