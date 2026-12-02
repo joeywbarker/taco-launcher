@@ -52,6 +52,8 @@ fun Bubble(
     vPad: Dp = 10.dp,
     /** Leave room above for a count pill even without one, so icons in a row line up. */
     reserveBadgeRoom: Boolean = false,
+    /** Off when space is tight: the name then only shows at the top of the screen when selected. */
+    showLabel: Boolean = true,
     highlight: Boolean = false,
     onFocused: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
@@ -101,6 +103,7 @@ fun Bubble(
             }
             if (badge != null) CountBadge(badge, badgeFont, Modifier.align(Alignment.TopStart).cornerOf(size, 4.dp))
         }
+        if (!showLabel) return@Column
         Spacer(Modifier.height(6.dp))
         val w = labelWidth ?: if (small) 68.dp else 100.dp
         Text(label, color = if (focused) TextBright else TextDim,
@@ -127,8 +130,8 @@ fun badgeRaise(size: Dp): Dp = (badgeHeight(badgeFontFor(size)) - size * 0.146f 
 fun badgeOverhang(size: Dp, text: String): Dp =
     (badgeWidth(text, badgeFontFor(size)) - size * 0.146f - 4.dp).coerceAtLeast(0.dp)
 /** The full height of a [Bubble]. */
-fun bubbleHeight(size: Dp, labelSize: Float, vPad: Dp, badge: Boolean): Dp =
-    vPad * 2 + (if (badge) badgeRaise(size) else 0.dp) + size + 8.dp + 6.dp + (labelSize * 1.45f).dp
+fun bubbleHeight(size: Dp, labelSize: Float, vPad: Dp, badge: Boolean, label: Boolean = true): Dp =
+    vPad * 2 + (if (badge) badgeRaise(size) else 0.dp) + size + 8.dp + (if (label) 6.dp + (labelSize * 1.45f).dp else 0.dp)
 
 /** The game count pill. */
 @Composable

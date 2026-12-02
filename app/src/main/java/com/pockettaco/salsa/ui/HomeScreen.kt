@@ -341,7 +341,7 @@ private fun SystemsView(
                 }
             }
             item("emus") {
-                GameCard("Apps", "Emulators, browser and every other app", EMULATORS_LOOK, tile = "📱",
+                GameCard("Apps", "Emulators, browser and every other app", APPS_LOOK, tile = "APPS",
                     onFocused = { onFocused(null, "Apps", "Emulators, browser and every other app") }, onClick = onOpenApps)
             }
             item("settings") {
@@ -479,7 +479,7 @@ private fun SystemsView(
                 val name = systemName(system)
                 Box(dragModifier(system.id), contentAlignment = Alignment.Center) {
                     Bubble(lookFor(system.id), name, badge = "${games.size}", size = size, labelWidth = labelW,
-                        labelSize = labelSize, vPad = vPad,
+                        labelSize = labelSize, vPad = vPad, showLabel = fit.labels,
                         focusRequester = if (i == focusIndex) first else null,
                         image = Custom.icon(system.id),
                         onFocused = { onFocused(system.id, name, "${games.size} games") },
@@ -493,10 +493,22 @@ private fun SystemsView(
     }
 }
 
-private data class GridFit(val cols: Int, val size: Dp, val vPad: Dp, val labelSize: Float, val labelW: Dp)
+private data class GridFit(val cols: Int, val size: Dp, val vPad: Dp, val labelSize: Float, val labelW: Dp, val labels: Boolean = true)
 
 /** Works out the biggest icons that let [count] systems all fit in a [w] x [h] space. */
 private fun gridFit(w: Dp, h: Dp, cols: Int, rows: Int, count: Int, badge: String): GridFit {
+    val withNames = gridFit(w, h, cols, rows, count, badge, labels = true)
+    if (withNames.size >= SMALLEST_NAMED_ICON) return withNames
+    // Lots of consoles in a short space: the names would squeeze the pictures down to dots.
+    // Drop the names under each icon (the selected console's name shows at the top instead).
+    val noNames = gridFit(w, h, cols, rows, count, badge, labels = false)
+    return if (noNames.size > withNames.size) noNames else withNames
+}
+
+/** Below this, console pictures are too small to make out, so names under them are dropped. */
+private val SMALLEST_NAMED_ICON = 52.dp
+
+private fun gridFit(w: Dp, h: Dp, cols: Int, rows: Int, count: Int, badge: String, labels: Boolean): GridFit {
     fun tryCols(c: Int): GridFit {
         val r = maxOf(rows, (count + c - 1) / c)
         val cellW = w / c
@@ -508,13 +520,13 @@ private fun gridFit(w: Dp, h: Dp, cols: Int, rows: Int, count: Int, badge: Strin
         // fits the cell's height, and the pill fits beside the icon inside the cell's width.
         var size = minOf(cellW - 12.dp, 170.dp)
         while (size > 12.dp) {
-            val tall = bubbleHeight(size, labelSize, vPad, badge = true) * 1.04f <= cellH
+            val tall = bubbleHeight(size, labelSize, vPad, badge = true, label = labels) * 1.04f <= cellH
             val sideRoom = (cellW - size - 8.dp) / 2
             val wide = size <= cellW - 12.dp && badgeOverhang(size, badge) <= sideRoom
             if (tall && wide) break
             size -= 2.dp
         }
-        return GridFit(c, size.coerceAtLeast(12.dp), vPad, labelSize, labelW)
+        return GridFit(c, size.coerceAtLeast(12.dp), vPad, labelSize, labelW, labels)
     }
     var best = tryCols(cols)
     var c = cols + 1
@@ -569,7 +581,7 @@ private fun ShortcutStrip(
                     onFocused = { onFocused(null, "🎲 Random game", "Picks any game from any system") },
                     onClick = onRandom)
             }
-            Bubble(EMULATORS_LOOK, "Apps", focusRequester = fr("emulators"), size = s, labelWidth = w, labelSize = ls, vPad = v, reserveBadgeRoom = true,
+            Bubble(APPS_LOOK, "Apps", focusRequester = fr("emulators"), size = s, labelWidth = w, labelSize = ls, vPad = v, reserveBadgeRoom = true,
                 onFocused = { onFocused(null, "Apps", "Emulators, browser and every other app") }, onClick = onOpenApps)
             Bubble(SETTINGS_LOOK, "Settings", focusRequester = fr("settings"), size = s, labelWidth = w, labelSize = ls, vPad = v, reserveBadgeRoom = true,
                 onFocused = { onFocused(null, "Settings", "Screen size, games folder, controller, look") },
