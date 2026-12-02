@@ -17,7 +17,7 @@ import android.os.IBinder
  *
  * Android (and Samsung especially) closes apps in the background to save memory. An app
  * with a small "running" note in the notification shade is left alone. The note is silent
- * and tapping it opens Taco Launcher. Settings > Home screen & game lists can turn this off.
+ * and tapping it opens Taco Launcher. Settings > This app can turn this off.
  */
 class KeepAliveService : Service() {
 
