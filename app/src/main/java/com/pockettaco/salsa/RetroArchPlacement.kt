@@ -98,17 +98,24 @@ object RetroArchPlacement {
         val w = screen.width().toFloat()
         val h = screen.height().toFloat()
         val shape = SCREEN_SHAPES[system.id] ?: 4f / 3f
-        // Where the pop-up window would have gone; "Auto" centres the picture on that spot.
-        val spot = gameWindowRect(activity.settings, screen.width(), screen.height(), shape)
-        val file = intent.getStringExtra("ROM")?.substringAfterLast('/')
         val st = activity.settings
+        val full = ScreenMode.full.value
+        // Some RetroArch versions ignore "draw over the camera cut-out" and start their picture
+        // below the status bar, which pushed everything down by that much and put the bottom of
+        // the game (and the Game Boy Color's border) under the Taco. Keep that much extra room
+        // above the Taco Line, so the picture stays above it either way.
+        val topGap = if (full) 0f else statusBarHeight(activity).toFloat()
+        val covered = (st.coveredFraction + topGap / h).coerceAtMost(0.9f)
+        // Where the pop-up window would have gone; "Auto" centres the picture on that spot.
+        val spot = gameWindowRect(covered, st.autoFitGame, st.windowHeight, st.windowPosition,
+            screen.width(), screen.height(), shape)
+        val file = intent.getStringExtra("ROM")?.substringAfterLast('/')
         var layout = Layout.of(file?.let { st.layoutForGame(system.id, it) } ?: st.raPictureDefault)
         // Auto knows the well-known upright arcade games (1941, Pac-Man, Galaga...).
         if (layout == Layout.AUTO && isTallArcade(system.id, file)) layout = Layout.TALL
         // Full screen ("Taco off"): nothing to keep clear of, and the phone may be turned either
         // way, so the picture keeps the game's own shape in the middle of the screen (or at the
         // top for "Top"). Tall games get their upright shape from the game itself this way.
-        val full = ScreenMode.full.value
         if (full && layout == Layout.TALL) layout = Layout.AUTO
         val lookSpec = HardwareLooks.spec(system.id)
         val tvSpec = HardwareLooks.tv(system.id)
@@ -119,7 +126,7 @@ object RetroArchPlacement {
             val picH = minOf(w / shape, h)
             val top = if (layout == Layout.TOP) 0f else (h - picH) / 2f
             android.graphics.RectF(0f, top / h, 1f, (top + picH) / h)
-        } else pictureRect(layout, w, h, activity.settings.coveredFraction, spot.exactCenterY(), shape)
+        } else pictureRect(layout, w, h, covered, spot.exactCenterY(), shape)
         // Setup → Game picture: your own game area (or a fill mode other than the game's shape).
         // Placed as an exact box inside the area, against the top or the Taco Line.
         val custom: android.graphics.RectF? =
@@ -178,7 +185,7 @@ object RetroArchPlacement {
             lookPlacement = normalPlacement + "video_driver = \"vulkan\"\n"
         }
         if (lookSpec != null && lookMode == "taco") {
-            val free = if (full) h else h * (1f - st.coveredFraction)
+            val free = if (full) h else h * (1f - covered)
             val ppm = HardwareLooks.pxPerMm(activity, minOf(screen.width(), screen.height()))
             val s = HardwareLooks.scale(lookSpec, st.lookSize, ppm, w, free)
             val gameH = lookSpec.nativeH * s
@@ -348,6 +355,17 @@ object RetroArchPlacement {
         }
         false
     }.getOrElse { lastError = it.message ?: it.javaClass.simpleName; false }
+
+    /** Height of the status bar (or camera cut-out, whichever is taller) at the top of the screen. */
+    private fun statusBarHeight(activity: MainActivity): Int = runCatching {
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            activity.windowManager.currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(
+                android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.displayCutout()).top
+        } else {
+            val id = activity.resources.getIdentifier("status_bar_height", "dimen", "android")
+            if (id > 0) activity.resources.getDimensionPixelSize(id) else 0
+        }
+    }.getOrDefault(0)
 
     private fun findOrCreate(activity: MainActivity, tree: Uri): Uri? {
         val resolver = activity.contentResolver
