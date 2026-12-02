@@ -209,12 +209,14 @@ private val FOLDER_NAMES = mapOf(
     "intellivision" to listOf("intellivision", "intv"),
     "msx" to listOf("msx", "msx1", "msx2"),
     "c64" to listOf("c64", "commodore64"),
+    "3do" to listOf("3do", "panasonic3do", "3dointeractive", "3dointeractivemultiplayer"),
+    "gw" to listOf("gw", "gameandwatch", "gamewatch", "gamenwatch", "nintendogameandwatch", "nintendogamewatch"),
 )
 
 /** "Sega - Game Gear", "game_gear", "GameGear" all become "segagamegear"/"gamegear". */
 private fun normalise(text: String) = text.lowercase().filter { it.isLetterOrDigit() }
 
-private val MAKERS = listOf("nintendo", "sega", "sony", "nec", "snk", "atari", "bandai", "microsoft", "commodore")
+private val MAKERS = listOf("nintendo", "sega", "sony", "nec", "snk", "atari", "bandai", "microsoft", "commodore", "panasonic")
 
 /** Words people add to folder names ("SNES ROMs", "PS2 Games", "Roms - GBA") that don't name a console. */
 private val FILLER_WORDS = listOf("roms", "rom", "games", "game", "isos", "iso", "collection", "files", "library")

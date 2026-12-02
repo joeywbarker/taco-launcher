@@ -77,6 +77,8 @@ val SYSTEM_LOOKS = mapOf(
     "intellivision" to SystemLook("INTV", Color(0xFFC5A572), Color(0xFF4E342E)),
     "msx" to SystemLook("MSX", Color(0xFF81D4FA), Color(0xFF01579B)),
     "c64" to SystemLook("C64", Color(0xFFA1887F), Color(0xFF3E2723)),
+    "3do" to SystemLook("3DO", Color(0xFFFFD54F), Color(0xFF212121)),
+    "gw" to SystemLook("G&W", Color(0xFFFFB74D), Color(0xFF8D6E63)),
 )
 val EMULATORS_LOOK = SystemLook("EMU", Color(0xFF3DDCFF), Color(0xFF0A6E9E))
 val APPS_LOOK = SystemLook("APPS", Color(0xFF3DDCFF), Color(0xFF0A6E9E))

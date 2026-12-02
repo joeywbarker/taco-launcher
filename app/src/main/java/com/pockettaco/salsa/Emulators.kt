@@ -68,6 +68,8 @@ val SYSTEMS = listOf(
     GameSystem("intellivision", "Intellivision", setOf("int"), setOf("rom", "bin")),
     GameSystem("msx", "MSX", setOf("mx1", "mx2"), setOf("rom", "dsk")),
     GameSystem("c64", "Commodore 64", setOf("d64", "t64", "prg", "crt")),
+    GameSystem("3do", "3DO", emptySet(), setOf("iso", "chd", "cue", "bin")),
+    GameSystem("gw", "Game & Watch", setOf("mgw"), setOf("zip")),
 )
 
 /** Systems RetroArch has no core for, so it isn't offered (or counted) for them. */
@@ -401,6 +403,7 @@ private val RETROARCH_CORES = mapOf(
     "neogeo" to "fbneo", "arcade" to "fbneo", "atari2600" to "stella2014", "atari5200" to "a5200",
     "atari7800" to "prosystem", "lynx" to "handy", "jaguar" to "virtualjaguar",
     "colecovision" to "gearcoleco", "intellivision" to "freeintv", "msx" to "bluemsx", "c64" to "vice_x64",
+    "3do" to "opera", "gw" to "gw",
     "ps2" to "pcsx2",
 )
 
