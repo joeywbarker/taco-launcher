@@ -91,6 +91,13 @@ fun ButtonMappingSection(activity: MainActivity) {
         Text("Last button seen in a game: " + (lastKey ?: "none yet"),
             color = Color(0xFFBBBBBB), style = MaterialTheme.typography.bodySmall)
     }
+    // The full list is long, so it stays folded away until you ask for it.
+    var open by remember { mutableStateOf(false) }
+    val setCount = MapAction.entries.count { a -> mappings.any { it.action == a } }
+    OutlinedButton(onClick = { if (open) { stopListening(); open = false } else open = true }) {
+        Text(if (open) "Hide shortcut buttons" else "Change shortcut buttons ($setCount set)")
+    }
+    if (!open) return
     Text("Tap Set, then press the button you want (or hold two together).",
         color = Color(0xFF999999), style = MaterialTheme.typography.bodySmall)
 

@@ -26,7 +26,7 @@ fun HandheldScreensSection(activity: MainActivity) {
         "over these looks. Pick \"Your own\" for a system to use your usual RetroArch setup instead.",
         color = Color(0xFF777777), style = MaterialTheme.typography.bodySmall)
 
-    SettingHeader("Handheld consoles: real screen look")
+    SettingsGroup("Handheld consoles: real screen look") {
 
     SettingChoice("Picture size",
         "For every handheld below that uses the real screen look.",
@@ -57,9 +57,10 @@ fun HandheldScreensSection(activity: MainActivity) {
                     "No effects: just the plain game picture, above the Taco as usual."),
             ), mode, Applies.NEXT_GAME) { mode = it; st.setLookFor(spec.id, it) }
     }
-    SettingHeader("Home consoles: old TV look",
+    }
+    SettingsGroup("Home consoles: old TV look",
         "Each console looks like it did on an old tube TV, through the cable it was usually played with: " +
-            "a little softness and colour bleed, a curved screen and scanlines.")
+            "a little softness and colour bleed, a curved screen and scanlines.") {
     HardwareLooks.Signal.entries.forEach { sig ->
         Text("${sig.label}: ${sig.about}", color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
     }
@@ -74,6 +75,7 @@ fun HandheldScreensSection(activity: MainActivity) {
                 Triple("off", "Plain",
                     "No effects: just the plain, sharp game picture."),
             ), mode, Applies.NEXT_GAME) { mode = it; st.setLookFor(tv.id, it) }
+    }
     }
     Text("These looks only work for games played in RetroArch. Other emulator apps (like a PS2 or GameCube app) have their own screen settings.",
         color = Color(0xFF777777), style = MaterialTheme.typography.bodySmall)

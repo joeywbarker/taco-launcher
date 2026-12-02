@@ -24,7 +24,8 @@ enum class Applies(val label: String) {
 
 @Composable
 private fun AppliesTag(applies: Applies?) {
-    if (applies == null) return
+    // "Right away" is what people expect, so only the exceptions get a tag.
+    if (applies == null || applies == Applies.NOW) return
     Text(applies.label, color = Color(0xFF8FD3FF), style = MaterialTheme.typography.labelSmall,
         modifier = Modifier.background(Color(0xFF8FD3FF).copy(alpha = 0.12f), RoundedCornerShape(6.dp))
             .padding(horizontal = 6.dp, vertical = 1.dp))
@@ -110,4 +111,31 @@ fun androidx.compose.foundation.layout.BoxScope.ScrollHints(state: androidx.comp
     }
     if (state.canScrollBackward) arrow("▲", Alignment.TopCenter)
     if (state.canScrollForward) arrow("▼", Alignment.BottomCenter)
+}
+
+/**
+ * One boxed section of a Settings page: a coloured heading, an optional line under it, and its
+ * settings inside a rounded panel, so each group reads as its own block.
+ */
+@Composable
+fun SettingsGroup(title: String, about: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        Modifier.fillMaxWidth().background(Color(0xFF1C1A2B), shape).border(1.dp, Color(0x26FFFFFF), shape)
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Column {
+            Text(title, color = Color(0xFFFFD25A), fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium)
+            if (about != null) Text(about, color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
+        }
+        content()
+    }
+}
+
+/** A thin line between related settings inside a [SettingsGroup]. */
+@Composable
+fun SettingsDivider() {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x1FFFFFFF)))
 }
