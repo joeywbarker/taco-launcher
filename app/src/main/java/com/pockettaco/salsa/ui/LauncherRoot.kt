@@ -93,6 +93,16 @@ fun LauncherRoot(activity: MainActivity) {
     val scanState = ScanState(scanning, scanCount, hasFolder = romFolder != null)
 
     MaterialTheme(colorScheme = darkColorScheme()) {
+      // Every button, switch and menu item shows a strong yellow highlight when the D-pad is on
+      // it (Android's default focus shading is almost invisible).
+      @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+      androidx.compose.runtime.CompositionLocalProvider(
+          androidx.compose.material3.LocalRippleConfiguration provides androidx.compose.material3.RippleConfiguration(
+              color = FocusYellow,
+              rippleAlpha = androidx.compose.material.ripple.RippleAlpha(
+                  draggedAlpha = 0.16f, focusedAlpha = 0.45f, hoveredAlpha = 0.08f, pressedAlpha = 0.3f),
+          ),
+      ) {
         Surface(Modifier.fillMaxSize(), color = Color(0xFF101014)) {
           Box(Modifier.fillMaxSize()) {
             // As the splash fades, the menus zoom gently into place.
@@ -163,6 +173,7 @@ fun LauncherRoot(activity: MainActivity) {
             }
           }
         }
+      }
     }
 }
 
