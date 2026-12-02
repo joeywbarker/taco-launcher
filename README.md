@@ -37,24 +37,47 @@ screen with all your apps.
 
 - An Android phone running Android 10 or newer.
 - A GameSir Pocket Taco in **Android mode** (hold **M + A** for 2 seconds). Other controllers
-  work too if you turn on "Treat any controller as a Pocket Taco".
+  work too if you turn on "Treat any controller like a Pocket Taco" in Settings.
 - An emulator app. RetroArch is recommended, and you'll need to download the cores you want
   inside it (for example mGBA for Game Boy Advance).
 - Your own game files.
 
 ## Install
 
-1. On your phone, open the [latest release](../../releases/latest) and download the `.apk` file.
+1. On your phone, open the [latest release](../../releases/latest) and download the
+   `.apk` file under *Assets*. Its name includes the version, for example `TacoLauncher-v1.0.230.apk`.
 2. Open it. If Android asks, allow installing apps from your browser or files app.
+   If Google Play Protect says it doesn't recognise the app, tap **More details → Install anyway**.
+   That's normal for apps that aren't from the Play Store.
 3. Press Home, choose **Taco Launcher** and tap **Always**.
-4. Follow the short first-run setup.
+4. Follow the short first-time setup (below).
+
+**Updating:** download the newer `.apk` and open it. It installs over the old one and keeps all your settings.
+
+## First-time setup
+
+The setup runs the first time you open Taco Launcher, and you can run it again any time from
+Settings (**Run the setup again**). You can do all of it with the controller, with the Taco attached.
+
+1. **Press A.** Taco Launcher learns which button is A on your controller.
+2. **Set the Taco Line.** Drag the line to the top edge of the controller. Everything (menus, game
+   windows and the game picture) stays above that line, so this is what makes it fit your phone.
+3. **Check the game picture.** A live preview shows where games will appear.
+4. **Pick your games folder.** One tap opens Android's folder picker, and Taco Launcher sorts
+   everything inside by console. It adds its own **Use this folder** button above the Taco, so you
+   never need to take the controller off.
+5. **RetroArch and cores.** Taco Launcher tells you in plain words if RetroArch is missing, and lets
+   you test each console with one of your games. If a core is missing, you get the exact steps to fix it.
+6. **Setup check.** A final list spots anything else missing (home app, permissions, button helper)
+   and fixes each in one tap.
 
 To switch back to your phone's own home screen, go to Settings → Apps → Default apps → Home app.
 
 **Hotkeys:** RetroArch's (Select + Start menu, Select + R1 / L1 save and load) work straight away.
 Hotkeys in other emulators, such as Exit game or Screenshot, and your own button mappings need Taco
 Launcher's optional button helper: Settings → Accessibility → Installed apps → Taco Launcher. The app
-points you there when needed.
+points you there when needed. If Android says the setting is restricted, open Settings → Apps →
+Taco Launcher → ⋮ → **Allow restricted settings**, then try again.
 
 ## Building it yourself
 
