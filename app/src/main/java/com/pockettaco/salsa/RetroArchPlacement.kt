@@ -222,6 +222,10 @@ object RetroArchPlacement {
             append("# settings are in the file included below; change them by opening RetroArch itself.\n")
             append(PLACEMENT)
             append("config_save_on_exit = \"false\"\n")
+            // Close Content quits RetroArch completely (it saves first). Otherwise RetroArch stays
+            // open in the background, and the next game started from Taco Launcher shows a black
+            // screen until RetroArch is swiped away from the recent apps.
+            append("quit_on_close_content = \"1\"\n")
             // Draw from the very top of the screen, over the camera cut-out. Otherwise RetroArch
             // starts its picture area below the cut-out, which pushed every picture down by that
             // much (about 3% of the screen) and the bottom of the game went under the Taco.
