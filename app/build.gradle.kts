@@ -44,7 +44,11 @@ android {
         debug {
             signingConfig = if (releaseStore != null) signingConfigs.getByName("private") else signingConfigs.getByName("debug")
         }
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            // For the Play Store bundle: the private key when GitHub provides it.
+            signingConfig = if (releaseStore != null) signingConfigs.getByName("private") else signingConfigs.getByName("debug")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
