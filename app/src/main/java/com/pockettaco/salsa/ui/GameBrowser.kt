@@ -185,6 +185,7 @@ fun GameBrowser(
                         onOpenSettings = onOpenSettings,
                         onPickFolder = onPickFolder,
                         onRescan = onRescan,
+                        onPlayGame = { play(it) },
                     )
                     is Screen.Games -> GamesList(activity, s.system, library[s.system].orEmpty(), emulators,
                         favoritesOnly = s.favorites, recentOnly = s.recent, onPlay = play, onRandom = playRandom,

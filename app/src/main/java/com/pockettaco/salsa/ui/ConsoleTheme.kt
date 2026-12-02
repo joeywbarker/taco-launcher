@@ -106,7 +106,9 @@ fun ConsoleBackground(accent: Color, modifier: Modifier = Modifier, content: @Co
     val picture = if (choice < 0) com.pockettaco.salsa.Custom.backgroundImage() else null
     val backdrop = com.pockettaco.salsa.BACKDROPS.getOrElse(choice) { com.pockettaco.salsa.BACKDROPS[0] }
     Box(modifier) {
-        if (picture != null) {
+        // Black & Gold: plain near-black everywhere, no colour glow.
+        if (goldLook) Box(Modifier.matchParentSize().background(Gold.Bg))
+        else if (picture != null) {
             androidx.compose.foundation.Image(picture, contentDescription = null,
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize())
             // Darken it a little so text stays readable.
