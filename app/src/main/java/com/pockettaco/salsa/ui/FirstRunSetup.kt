@@ -91,7 +91,7 @@ fun FirstRunSetup(
                 "so it's right on any controller.)",
         ) {
             GameCard("Let's go", "Or tap here to set up by touch", SETTINGS_LOOK, tile = "▶", focusRequester = first) { step = 1 }
-            GameCard("Skip setup", "Use the usual settings. You can run setup again any time from Settings → Setup.",
+            GameCard("Skip setup", "Use the usual settings. You can run setup again any time from Settings → Setup & checkup.",
                 SETTINGS_LOOK, tile = "⏭") { onDone() }
         }
         3 -> SetupPage(
@@ -115,7 +115,7 @@ fun FirstRunSetup(
             GameCard(if (hasFolder) "Pick a different folder" else "Pick my games folder",
                 if (hasFolder) "✓ Folder chosen" else "Opens Android's folder picker. Then tap \"Use this folder\" in the yellow bar above the Taco, or press Start.",
                 SETTINGS_LOOK, tile = "📁", focusRequester = if (hasFolder) null else first) { onPickFolder() }
-            if (!hasFolder) GameCard("Skip for now", "You can pick it later in Settings → Games & systems",
+            if (!hasFolder) GameCard("Skip for now", "You can pick it later in Settings → Games & folders",
                 SETTINGS_LOOK, tile = "▶") { step = 4 }
             ScanSummary(hasFolder, scanState, library)
         }
@@ -126,7 +126,7 @@ fun FirstRunSetup(
                 "Android doesn't let Taco Launcher look inside RetroArch, so test each console here: it starts one of " +
                 "your games, and if it doesn't play, you get the exact steps to fix it.",
         ) {
-            GameCard("Next", "You can test these later in Settings → Setup", SETTINGS_LOOK, tile = "▶",
+            GameCard("Next", "You can test these later in Settings → Setup & checkup", SETTINGS_LOOK, tile = "▶",
                 focusRequester = first) { step = 5 }
             Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 RetroArchCheckSection(activity, library, onFixPicture = { afterPicture = 4; step = 2 })
