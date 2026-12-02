@@ -9,6 +9,11 @@ enum class AppIcon(val alias: String, val label: String, val preview: Int) {
     TACO(".IconTaco", "Taco", R.mipmap.ic_taco_fg),
     TACO_NAME(".IconTacoName", "Taco + name", R.mipmap.ic_taco_name_fg),
     CATAPULT(".IconCatapult", "Catapult", R.mipmap.ic_catapult_fg),
+    INVADER(".IconInvader", "Taco Arcade", R.mipmap.ic_invader_fg),
+    NEON(".IconNeon", "Neon Speedway", R.mipmap.ic_neon_fg),
+    ARCADE(".IconArcade", "Ultra-Vibrant Arcade", R.mipmap.ic_arcade_fg),
+    RETRO(".IconRetro", "Virtual Retro", R.mipmap.ic_retro_fg),
+    GOLD(".IconGold", "Black & Gold", R.mipmap.ic_gold_fg),
 }
 
 /** Which icon is switched on right now. */
