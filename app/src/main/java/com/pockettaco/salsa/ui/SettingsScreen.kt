@@ -1,6 +1,7 @@
 package com.pockettaco.salsa.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -336,8 +337,10 @@ fun SettingsScreen(
                     Text("The Taco Launcher icon on your phone's home screen and app list.",
                         color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
                     var icon by remember { mutableStateOf(currentAppIcon(activity)) }
+                    // Four to a row, so each picture stays big enough to see.
+                    AppIcon.entries.chunked(4).forEach { rowIcons ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AppIcon.entries.forEach { option ->
+                        rowIcons.forEach { option ->
                             val picked = option == icon
                             Column(
                                 Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
@@ -353,9 +356,12 @@ fun SettingsScreen(
                                     modifier = Modifier.size(72.dp).clip(RoundedCornerShape(18.dp))
                                         .background(Color(0xFF1B1550)))
                                 Text(option.label, color = if (picked) Color.White else Color(0xFFAAAAAA),
-                                    style = MaterialTheme.typography.bodySmall)
+                                    style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                             }
                         }
+                        // Keep the last row's icons the same size as the others.
+                        repeat(4 - rowIcons.size) { Spacer(Modifier.weight(1f)) }
+                    }
                     }
                     Text("Your phone can take a few seconds to show the new icon.",
                         color = Color(0xFF777777), style = MaterialTheme.typography.bodySmall)
