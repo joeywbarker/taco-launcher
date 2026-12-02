@@ -66,8 +66,9 @@ fun ButtonMappingSection(activity: MainActivity) {
     }
     DisposableEffect(Unit) { onDispose { stopListening() } }
 
-    SettingHeader("Shortcut buttons", "Buttons that work in every game and app, like Home to leave a game " +
-        "or Select + Start for the emulator menu.")
+    Text("Shortcut buttons", color = Color.White)
+    Text("Button combos that work anywhere on your phone, inside any game or app.",
+        color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
     if (!mapperOn) {
         Text(
             "Shortcut buttons are off. To turn them on, switch on \"Taco Launcher buttons\" in Android's Accessibility settings. " +
@@ -125,6 +126,6 @@ fun ButtonMappingSection(activity: MainActivity) {
         }
     }
     TextButton(onClick = { update(defaultMappings(activity)) }, enabled = listeningFor == null) {
-        Text("Reset to defaults")
+        Text("Reset shortcuts to defaults")
     }
 }

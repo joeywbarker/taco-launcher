@@ -42,37 +42,110 @@ import com.pockettaco.salsa.canAppearOnTop
 import com.pockettaco.salsa.hasBluetoothPermission
 
 /**
- * One entry in Settings: its key, title, what it changes (shown first, so it's always clear
- * whether a setting is for the Taco, this app, or games), what's in it, and its tile.
+ * One tab in Settings: its key, title, the layer it changes (shown under the title, so it's
+ * always clear whether a setting is for the Taco, this app, or emulators), and its tile.
  */
-private data class SettingsPage(val key: String, val title: String, val scope: String, val about: String, val tile: String)
+private data class SettingsPage(val key: String, val title: String, val scope: String, val tile: String)
 
-/**
- * The main Settings list: four doors, each answering "what am I changing?".
- * Every setting lives behind exactly one of them.
- */
+/** The main Settings list: four tabs, split by what they change. Every setting lives in exactly one. */
 private val SETTINGS_PAGES = listOf(
-    SettingsPage("taco", "Controller",
-        "Change how your Pocket Taco or other controller works with Taco Launcher",
-        "buttons, touch, shortcut buttons, the Taco Line, full screen mode", "🌮"),
-    SettingsPage("app", "This app",
-        "Change how Taco Launcher's home screen and game lists look and work",
-        "layout, background, console pictures, what opens first, game names, box art, app icon", "🏠"),
-    SettingsPage("games", "Playing games",
-        "Change how games open and fit above the Taco, in any emulator",
-        "games folder, which emulator plays each system, game window, extra options for RetroArch", "🎮"),
-    SettingsPage("help", "Help & backup",
-        "Run setup again, check what's missing, back up your settings",
-        "setup & checkup, backup & restore, about", "✓"),
+    SettingsPage("taco", "Pocket Taco & Screen Layout",
+        "Controller setup, opening when the Taco connects, shortcut buttons, and how the screen splits around the Taco", "🌮"),
+    SettingsPage("app", "Launcher Look & Controls",
+        "How Taco Launcher looks, what it opens on, and how it responds to touch", "🎨"),
+    SettingsPage("games", "Games & Emulators",
+        "Your games folder, which emulator runs each system, and RetroArch options", "🎮"),
+    SettingsPage("help", "Setup & Backup",
+        "Run setup again, check what's missing, and back up your settings", "✓"),
 )
 
-/** Pages opened from a button inside another page: title, what they change, and the page Back returns to. */
+/** Pages opened from a button inside a tab: title, what they change, and the page Back returns to. */
 private data class SettingsSubpage(val title: String, val scope: String, val parent: String)
 private val SETTINGS_SUBPAGES = mapOf(
-    "retroarch" to SettingsSubpage("Extra options for RetroArch", "Only changes games played in RetroArch", "games"),
+    "retroarch" to SettingsSubpage("RetroArch Integration", "Only changes games played in RetroArch", "games"),
     "handhelds" to SettingsSubpage("Real console screen looks", "Only changes games played in RetroArch", "retroarch"),
-    "pictures" to SettingsSubpage("Console pictures", "Change the pictures on Taco Launcher's home screen", "app"),
+    "pictures" to SettingsSubpage("Console pictures", "The pictures on Taco Launcher's home screen", "app"),
 )
+
+/** One searchable setting: what it's called, its one-line description, and the page it lives on. */
+private data class SettingsSearchEntry(val title: String, val about: String, val page: String, val section: String)
+
+/** Everything the Settings search can find. Keep in step with the pages below. */
+private val SETTINGS_SEARCH = listOf(
+    // Pocket Taco & Screen Layout
+    SettingsSearchEntry("Open Taco Launcher when Taco connects", "Opens this app the moment you clip on your Pocket Taco.", "taco", "Connection & Setup"),
+    SettingsSearchEntry("Treat any controller like a Pocket Taco", "Turns on the Taco layout for other Bluetooth or USB gamepads too.", "taco", "Connection & Setup"),
+    SettingsSearchEntry("Connected controllers & Taco status", "Shows whether your Pocket Taco is found, and other gamepads your phone sees.", "taco", "Connection & Setup"),
+    SettingsSearchEntry("Screen mode", "Taco mode or full screen: keep everything above the controller, or use the whole screen.", "taco", "Screen Split & Taco Line"),
+    SettingsSearchEntry("Which way full screen faces", "Sideways, turns with phone, or upright, when Taco mode is off.", "taco", "Screen Split & Taco Line"),
+    SettingsSearchEntry("Turn the phone sideways for full screen", "Switches to full screen whenever you turn your phone sideways.", "taco", "Screen Split & Taco Line"),
+    SettingsSearchEntry("Adjust the Taco Line", "Drag the line to the top edge of your Pocket Taco.", "taco", "Screen Split & Taco Line"),
+    SettingsSearchEntry("Always use the Taco layout", "Keeps everything above the Taco Line even when no controller is connected.", "taco", "Screen Split & Taco Line"),
+    SettingsSearchEntry("Size window to fit each console's screen shape", "Sizes the game window to match each console's original shape.", "taco", "Screen Split & Taco Line"),
+    SettingsSearchEntry("Window height", "A custom height for the game window when auto-fit is off.", "taco", "Screen Split & Taco Line"),
+    SettingsSearchEntry("Window position", "Slides the game window between the top of the phone and just above the Taco.", "taco", "Screen Split & Taco Line"),
+    SettingsSearchEntry("Keep other emulators above the Taco", "Stops emulators other than RetroArch from going behind your Pocket Taco.", "taco", "Screen Split & Taco Line"),
+    SettingsSearchEntry("Teach buttons", "Press each button so Taco Launcher knows which is which.", "taco", "Buttons & Global Shortcuts"),
+    SettingsSearchEntry("Swap A and B", "Swaps confirm and back in Taco Launcher's menus only. Game controls don't change.", "taco", "Buttons & Global Shortcuts"),
+    SettingsSearchEntry("Shortcut buttons", "Button combos that work in any game or app: leave game, emulator menu, Home, Back, screenshot, volume and more.", "taco", "Buttons & Global Shortcuts"),
+    SettingsSearchEntry("Reset shortcuts to defaults", "Puts all shortcut buttons back to how they started.", "taco", "Buttons & Global Shortcuts"),
+    // Launcher Look & Controls
+    SettingsSearchEntry("View", "How consoles are shown on the home screen: big, small, carousel and more.", "app", "Home Screen & Consoles"),
+    SettingsSearchEntry("Lock the view", "Stops Select from switching the home screen view by accident.", "app", "Home Screen & Consoles"),
+    SettingsSearchEntry("Icon grid", "How many console icons fit across and down in the Big and Small views.", "app", "Home Screen & Consoles"),
+    SettingsSearchEntry("Background", "A built-in colour or your own picture behind Taco Launcher's menus.", "app", "Home Screen & Consoles"),
+    SettingsSearchEntry("Console pictures", "Pictures, their order, and the slideshow for each console on the home screen.", "app", "Home Screen & Consoles"),
+    SettingsSearchEntry("Show hidden consoles / Reset the home screen look", "Brings back hidden consoles, or puts the home screen back to how it started.", "app", "Home Screen & Consoles"),
+    SettingsSearchEntry("Show box art", "Shows each game's cover picture in your game lists.", "app", "Game Lists & Box Art"),
+    SettingsSearchEntry("Download all box art again (clears saved pictures)", "Clears saved cover pictures so they download fresh.", "app", "Game Lists & Box Art"),
+    SettingsSearchEntry("Game names", "Which extra details from the file name show next to game titles.", "app", "Game Lists & Box Art"),
+    SettingsSearchEntry("Favorite button", "Which button adds or removes a game from your favorites.", "app", "Game Lists & Box Art"),
+    SettingsSearchEntry("Touch controls", "Tap and swipe through Taco Launcher's menus.", "app", "Touch & On-Screen Hints"),
+    SettingsSearchEntry("Touch gestures", "Swipe between consoles, hold for a menu, and hold and drag to move consoles.", "app", "Touch & On-Screen Hints"),
+    SettingsSearchEntry("Close and Cancel buttons in menus", "Adds on-screen Close and Cancel buttons to Taco Launcher's pop-up menus.", "app", "Touch & On-Screen Hints"),
+    SettingsSearchEntry("What the hints show", "Whether the bottom bar shows controller buttons, touch tips, or switches by itself.", "app", "Touch & On-Screen Hints"),
+    SettingsSearchEntry("Tap the button hints", "Makes the button hints at the bottom tappable.", "app", "Touch & On-Screen Hints"),
+    SettingsSearchEntry("Bigger hint buttons", "Makes the bottom bar hints bigger and easier to tap.", "app", "Touch & On-Screen Hints"),
+    SettingsSearchEntry("Starts on", "Which console or screen is picked when Taco Launcher opens.", "app", "App Startup & Behavior"),
+    SettingsSearchEntry("Open straight into its game list", "Skips the home screen and opens that console's games.", "app", "App Startup & Behavior"),
+    SettingsSearchEntry("Skip the intro", "Skips the startup animation so Taco Launcher opens faster.", "app", "App Startup & Behavior"),
+    SettingsSearchEntry("Keep running in the background", "Keeps Taco Launcher where you left it when you switch apps.", "app", "App Startup & Behavior"),
+    SettingsSearchEntry("App icon", "The Taco Launcher icon on your phone's home screen and app list.", "app", "App Startup & Behavior"),
+    // Games & Emulators
+    SettingsSearchEntry("Games folder", "The main folder Taco Launcher looks in for your games. Look for new games.", "games", "Game Library & Systems"),
+    SettingsSearchEntry("Systems", "Which emulator runs each console, and a games folder just for one system.", "games", "Game Library & Systems"),
+    SettingsSearchEntry("Your own RetroArch changes", "Whether your saved RetroArch controls and settings are used or left out.", "retroarch", "RetroArch Integration"),
+    SettingsSearchEntry("Let Taco Launcher handle the menu and quitting", "Select + Start opens RetroArch's menu; leaving a game closes RetroArch cleanly.", "retroarch", "RetroArch Integration"),
+    SettingsSearchEntry("Start button alone also opens the menu", "Opens RetroArch's menu with a single press of Start.", "retroarch", "RetroArch Integration"),
+    SettingsSearchEntry("Keep RetroArch's menu above the Taco", "Keeps RetroArch's menu inside the game picture, clear of the Taco.", "retroarch", "RetroArch Integration"),
+    SettingsSearchEntry("Game picture", "A live preview to adjust the game's size and position in RetroArch.", "retroarch", "RetroArch Integration"),
+    SettingsSearchEntry("Real console screen looks", "Real handheld screens, old TV looks, and pixel-sharp sizing.", "handhelds", "RetroArch Integration"),
+    SettingsSearchEntry("Full screen (no window frame)", "RetroArch games fill the screen with no pop-up window frame.", "retroarch", "RetroArch Integration"),
+    SettingsSearchEntry("Picture position", "Puts the RetroArch picture near the top, or stretches it taller.", "retroarch", "RetroArch Integration"),
+    SettingsSearchEntry("Smooth picture", "Softens sharp pixel edges in RetroArch.", "retroarch", "RetroArch Integration"),
+    SettingsSearchEntry("Show frames per second", "A live speed counter in the corner while playing in RetroArch.", "retroarch", "RetroArch Integration"),
+    SettingsSearchEntry("Resume where you left off", "Saves your place when you leave, and picks up there next time.", "retroarch", "RetroArch Integration"),
+    SettingsSearchEntry("Ask \"Still playing?\" before switching games", "Asks before closing the game you left to start another.", "retroarch", "RetroArch Integration"),
+    SettingsSearchEntry("Pause the game while the menu is open", "Freezes the game while RetroArch's menu is showing.", "retroarch", "RetroArch Integration"),
+    SettingsSearchEntry("Save state and shader hotkeys", "Quick-save, quick-load and flip through picture filters in RetroArch.", "retroarch", "RetroArch Integration"),
+    // Setup & Backup
+    SettingsSearchEntry("Run the setup again", "Walks you through buttons, the Taco Line, your games folder and the RetroArch check.", "help", "Setup & Backup"),
+    SettingsSearchEntry("Checklist", "Home app, shortcut buttons, games folder, emulator installed, and permissions.", "help", "Setup & Backup"),
+    SettingsSearchEntry("RetroArch and cores", "Test each console to check RetroArch has the core it needs.", "help", "Setup & Backup"),
+    SettingsSearchEntry("Backup & restore", "Save your settings to a file, or load them back.", "help", "Setup & Backup"),
+    SettingsSearchEntry("About", "Version and credits.", "help", "Setup & Backup"),
+)
+
+/** "Tab > Section" for a search result. */
+private fun SettingsSearchEntry.breadcrumb(): String {
+    val tab = SETTINGS_PAGES.firstOrNull { it.key == page }?.title
+        ?: SETTINGS_SUBPAGES[page]?.let { sub ->
+            var p = sub.parent
+            while (p in SETTINGS_SUBPAGES) p = SETTINGS_SUBPAGES.getValue(p).parent
+            SETTINGS_PAGES.firstOrNull { it.key == p }?.title
+        } ?: ""
+    return if (section == tab) tab else "$tab > $section"
+}
 
 @Composable
 fun SettingsScreen(
@@ -98,10 +171,12 @@ fun SettingsScreen(
     var force by remember { mutableStateOf(activity.settings.forceTacoMode) }
     // Settings is split into pages; null = the list of pages.
     var page by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
     // Back from a page inside another page goes to that page, otherwise to the list.
     val goBack: () -> Unit = {
         val p = page
         when {
+            p == null && query.isNotEmpty() -> query = ""
             p == null -> onClose()
             p in SETTINGS_SUBPAGES -> page = SETTINGS_SUBPAGES.getValue(p).parent
             else -> page = null
@@ -138,28 +213,31 @@ fun SettingsScreen(
         }
         if (scope != null) Text(scope, color = Color(0xFF8FD3FF), style = MaterialTheme.typography.bodySmall)
         when (page) {
-            null -> SETTINGS_PAGES.forEach { p ->
-                GameCard(p.title, "${p.scope}.\n${p.about.replaceFirstChar { it.uppercase() }}", SETTINGS_LOOK,
-                    tile = p.tile, subtitleLines = 3) { page = p.key }
+            null -> {
+                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                    placeholder = { Text("🔍  Search settings") },
+                    trailingIcon = { if (query.isNotEmpty()) TextButton(onClick = { query = "" }) { Text("✕") } })
+                val words = query.trim().lowercase().split(' ').filter { it.isNotEmpty() }
+                if (words.isEmpty()) SETTINGS_PAGES.forEach { p ->
+                    GameCard(p.title, p.scope, SETTINGS_LOOK, tile = p.tile, subtitleLines = 3) { page = p.key }
+                } else {
+                    val hits = SETTINGS_SEARCH.filter { e ->
+                        val text = (e.title + " " + e.about + " " + e.section).lowercase()
+                        words.all { it in text }
+                    }
+                    if (hits.isEmpty()) Text("No settings match \"${query.trim()}\".", color = Color(0xFFAAAAAA))
+                    hits.forEach { e ->
+                        GameCard(e.title, "${e.breadcrumb()}\n${e.about}", SETTINGS_LOOK, tile = "→",
+                            subtitleLines = 3) { query = ""; page = e.page }
+                    }
+                }
             }
 
-            // ---- Pocket Taco: the controller, and the space it covers ----
+            // ---- Pocket Taco & Screen Layout ----
             "taco" -> {
-            SettingHeader("Taco Line", "The line where the top of your Pocket Taco sits. Taco Launcher and your " +
-                "games always stay above it.")
-            Text("Right now the bottom ${(covered * 100).toInt()}% of the screen is kept free for the Taco.",
-                color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
-            GameCard("Adjust the Taco Line", "Drag the line to the top edge of your Taco. Changes right away.",
-                SETTINGS_LOOK, tile = "📏") { onAdjustLine() }
-            SettingSwitch("Always use the Taco layout",
-                "On: menus stay above the Taco Line even when no controller is connected.",
-                force) { force = it; activity.settings.forceTacoMode = it; activity.watcher.refresh() }
-            ScreenModeSection(activity)
-            MenuButtonsSection(activity)
-            TouchControlsSection(activity)
-            SettingHeader("When the Taco connects")
-            SettingSwitch("Open Taco Launcher when the Taco connects",
-                "Clip the Taco on and Taco Launcher comes up by itself. If it's already open, nothing changes.",
+            SettingHeader("Connection & Setup")
+            SettingSwitch("Open Taco Launcher when Taco connects",
+                "Opens this app the moment you clip on your Pocket Taco. If it's already open, nothing changes.",
                 openOnConnect) { openOnConnect = it; activity.settings.openOnConnect = it }
             if (openOnConnect && (!btOk || !topOk)) {
                 Text("For this to work, Android needs two permissions. Tap each one to allow it:", color = Color(0xFFFFC107),
@@ -177,34 +255,59 @@ fun SettingsScreen(
                 }
             }
             SettingSwitch("Treat any controller like a Pocket Taco",
-                "On: any gamepad turns on the Taco layout, not just the Pocket Taco. Useful for other clip-on controllers.",
+                "Turns on the Taco layout for other Bluetooth or USB gamepads too, not just the Pocket Taco.",
                 anyPad) { anyPad = it; activity.settings.anyGamepadCounts = it; activity.watcher.refresh() }
             val taco by activity.watcher.deviceName.collectAsState()
             val devices by activity.watcher.allDevices.collectAsState()
-            Text("Pocket Taco: ${taco ?: "not found"}",
+            Text("Connected controllers & Taco status", color = Color.White)
+            Text("Pocket Taco: ${taco ?: "not found"}\nOther gamepads your phone sees: ${devices.joinToString().ifEmpty { "none" }}",
                 color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
-            Text("Controllers your phone can see: ${devices.joinToString().ifEmpty { "none" }}",
-                color = Color(0xFF777777), style = MaterialTheme.typography.bodySmall)
+
+            SettingHeader("Screen Split & Taco Line")
+            ScreenModeSection(activity)
+            GameCard("Adjust the Taco Line", "Drag the line to the top edge of your Pocket Taco. Right now the bottom " +
+                "${(covered * 100).toInt()}% of the screen is kept for the Taco.", SETTINGS_LOOK, tile = "📏",
+                subtitleLines = 2) { onAdjustLine() }
+            SettingSwitch("Always use the Taco layout",
+                "Keeps everything above the Taco Line even when no controller is connected.",
+                force) { force = it; activity.settings.forceTacoMode = it; activity.watcher.refresh() }
+            GameWindowSection(activity, covered)
+            SettingSwitch("Keep other emulators above the Taco",
+                "Stops emulators other than RetroArch from going behind your Pocket Taco, by opening them in a " +
+                    "window that fits above the Taco Line.",
+                fit, Applies.NEXT_GAME) { fit = it; activity.settings.fitEmulators = it }
+
+            SettingHeader("Buttons & Global Shortcuts")
+            MenuButtonsSection(activity)
             ButtonMappingSection(activity)
             }
 
-            // ---- Taco Launcher: this app's own look and behaviour ----
+            // ---- Launcher Look & Controls ----
             "app" -> {
+                SettingHeader("Home Screen & Consoles")
                 HomeLookSection(activity)
-                SettingHeader("Console pictures")
-                GameCard("Console pictures", "Turn pictures off, change their order, add your own, and the slideshow",
-                    SETTINGS_LOOK, tile = "🖼") { page = "pictures" }
+                GameCard("Console pictures", "Pictures, their order, and the slideshow for each console on the home screen.",
+                    SETTINGS_LOOK, tile = "🖼", subtitleLines = 2) { page = "pictures" }
+                SettingHeader("Game Lists & Box Art")
+                BoxArtSection(activity)
+                GameNamesSection(activity)
+                FavoriteButtonSection(activity)
+                SettingHeader("Touch & On-Screen Hints")
+                TouchControlsSection(activity)
+                SettingHeader("App Startup & Behavior")
                 StartSpotSettings()
                 var skipSplash by remember { mutableStateOf(!activity.settings.showSplash) }
                 SettingSwitch("Skip the intro",
-                    "On: Taco Launcher opens straight to the home screen, without the intro animation.",
+                    "Skips the startup animation so Taco Launcher opens faster.",
                     skipSplash, Applies.RESTART) { skipSplash = it; activity.settings.showSplash = !it }
                 var keepRunning by remember { mutableStateOf(activity.settings.keepRunning) }
                 SettingSwitch("Keep running in the background",
-                    "On: when you switch to another app or home screen, Taco Launcher stays where you left it instead " +
-                        "of Android closing it. A small note shows in your notifications; tap it to come back.",
+                    "Keeps Taco Launcher where you left it when you switch to another app, instead of Android closing it. " +
+                        "Shows a small note in your notifications.",
                     keepRunning) { keepRunning = it; activity.settings.keepRunning = it; com.pockettaco.salsa.KeepAliveService.update(activity) }
-            Text("App icon (the icon you tap on your phone to open Taco Launcher)", color = Color.White)
+            Text("App icon", color = Color.White)
+            Text("The Taco Launcher icon on your phone's home screen and app list.",
+                color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
             var icon by remember { mutableStateOf(currentAppIcon(activity)) }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AppIcon.entries.forEach { option ->
@@ -229,48 +332,40 @@ fun SettingsScreen(
             }
             Text("Your phone can take a few seconds to show the new icon.",
                 color = Color(0xFF777777), style = MaterialTheme.typography.bodySmall)
-                SettingHeader("Game lists")
-                FavoriteButtonSection(activity)
-                GameNamesSection(activity)
-                BoxArtSection(activity)
             }
             "pictures" -> ConsolePicturesPage(activity)
 
-            // ---- Games: finding them, and how they play ----
+            // ---- Games & Emulators ----
             "games" -> {
-            SettingHeader("Games folder", "Main folder: ${com.pockettaco.salsa.folderLabel(activity.settings.romFolder)}")
+            SettingHeader("Game Library & Systems")
+            Text("Games folder", color = Color.White)
+            Text("The main folder Taco Launcher looks in for your games. Now: " +
+                com.pockettaco.salsa.folderLabel(activity.settings.romFolder),
+                color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onPickFolder) { Text("Choose games folder") }
                 OutlinedButton(onClick = onRescan) { Text("Look for new games") }
             }
-            SettingHeader("Extra options for RetroArch", "Taco Launcher works with any emulator. RetroArch gets extra " +
-                "options because Taco Launcher can set it up for you automatically.")
-            GameCard("Extra options for RetroArch", "Game picture, hotkeys, saving and resuming, real console screen looks",
-                SETTINGS_LOOK, tile = "▶", subtitleLines = 2) { page = "retroarch" }
-            SettingHeader("Game window", "How big games are and where they sit above the Taco Line, in every emulator. " +
-                "The Game picture screen in Extra options for RetroArch changes these same settings.")
-            GameWindowSection(activity, covered)
-            SettingSwitch("Keep other emulators above the Taco",
-                "For emulator apps other than RetroArch. On: they open in a pop-up window that fits above the " +
-                    "Taco Line, so nothing is hidden behind it. Off: they use the whole screen.",
-                fit, Applies.NEXT_GAME) { fit = it; activity.settings.fitEmulators = it }
             SystemsSection(activity, onRescan)
+            SettingHeader("RetroArch Integration")
+            GameCard("RetroArch Integration", "Taco Launcher works with any emulator. RetroArch gets extra options " +
+                "because Taco Launcher can set it up for you.", SETTINGS_LOOK, tile = "▶", subtitleLines = 2) { page = "retroarch" }
             }
             "retroarch" -> RetroArchGamesSection(activity, onAdjustPicture) { page = "handhelds" }
             "handhelds" -> HandheldScreensSection(activity)
 
-            // ---- Help & backup ----
+            // ---- Setup & Backup ----
             "help" -> {
-                SettingHeader("Setup & checkup")
-                GameCard("Run the setup again", "Walks you through the first-time setup again, step by step. " +
-                    "Your other settings are kept. Taco Launcher restarts.", SETTINGS_LOOK, tile = "🧭") {
+                GameCard("Run the setup again", "Walks you through buttons, the Taco Line, your games folder and the " +
+                    "RetroArch check. Your other settings are kept. Taco Launcher restarts.", SETTINGS_LOOK, tile = "🧭",
+                    subtitleLines = 3) {
                     activity.settings.setupDone = false; activity.recreate()
                 }
-                Text("Below, each item shows a tick when it's done, or a button that takes you straight to the fix.",
-                    color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
+                SettingHeader("Checklist", "A quick check of the permissions, folders and emulators Taco Launcher needs. " +
+                    "Each item shows a tick, or a button that takes you straight to the fix.")
                 SetupCheckSection(activity, onPickFolder)
-                SettingHeader("RetroArch and cores", "Test each console once. If a game doesn't start, this tells you " +
-                    "which core is missing and how to get it inside RetroArch.")
+                SettingHeader("RetroArch and cores", "Test each console to check RetroArch has the core it needs. " +
+                    "If one is missing, it shows how to get it inside RetroArch.")
                 val library = remember { loadLibrary(activity) }
                 RetroArchCheckSection(activity, library, onFixPicture = onAdjustPicture)
                 SettingHeader("Backup & restore")
@@ -300,72 +395,18 @@ private fun RetroArchGamesSection(activity: MainActivity, onAdjustPicture: () ->
     var ask by remember { mutableStateOf(st.raAskBeforeSwitch) }
     var extras by remember { mutableStateOf(st.raExtras) }
     var menuAbove by remember { mutableStateOf(st.raMenuAboveTaco) }
-    Text("Taco Launcher sets these up in RetroArch each time it starts a game. Nothing changes when you open " +
-        "RetroArch by itself.",
+    Text("Taco Launcher works with any emulator. RetroArch gets these extra options because Taco Launcher can set " +
+        "it up for you each time it starts a game. Nothing changes when you open RetroArch by itself.",
         color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
 
-    SettingHeader("Picture")
-    GameCard("Game picture", "Choose how tall games are, whether they sit at the top or just above the Taco, " +
-        "and how they fill the space.", SETTINGS_LOOK, tile = "🖼") { onAdjustPicture() }
-    GameCard("Real console screen looks", "Make handheld games look like the real console's screen, and home " +
-        "consoles look like an old TV.", SETTINGS_LOOK, tile = "🕹") { onOpenLooks() }
-    SettingSwitch("Full screen (no window frame)",
-        "On: games fill the screen with no frame or title bar, and Taco Launcher keeps the picture above the Taco. " +
-            "Off: games open in a pop-up window, and the picture options below don't apply.",
-        full, Applies.NEXT_GAME) { full = it; st.retroArchFullScreen = it }
-    if (full) {
-        val sample = remember { com.pockettaco.salsa.SYSTEMS.first { it.id == "snes" } }
-        SettingChoice("Picture position",
-            "Used for every game. To pick a different one for a single game, hold A on it and choose Screen layout.",
-            listOf(
-                Triple("auto", "Auto", "Keeps the game's shape, in the game window set in Settings → Playing games."),
-                Triple("top", "Top", "Keeps the game's shape, starting at the very top of the screen."),
-                Triple("tall", "Tall", "Fills from the top of the screen down to the Taco Line. Best for upright arcade games like 1941."),
-            ), picture, Applies.NEXT_GAME,
-            preview = { LayoutPreview(activity, sample, com.pockettaco.salsa.RetroArchPlacement.Layout.of(it)) },
-        ) { picture = it; st.raPictureDefault = it }
-        RaChoice(activity, "smooth", "Smooth picture",
-            "On: softens the pixels so the picture looks smoother but blurrier. Off: keeps sharp, blocky pixels.")
-        RaChoice(activity, "fps", "Show frames per second", "A small speed counter in the corner of the game.")
-    }
-
-    SettingHeader("Hotkeys", "Select + Start opens RetroArch's menu. Home leaves the game and brings you back here. " +
-        "These need shortcut buttons turned on (Settings → Controller).")
-    SettingSwitch("Let Taco Launcher handle the menu and quitting",
-        "On: Select + Start opens RetroArch's menu, and leaving a game closes RetroArch fully so the next game " +
-            "starts cleanly (no black screen). Locking the phone also closes the game, so turn on " +
-            "\"Resume where you left off\" below to keep your place. Turn this off only if you set up RetroArch's buttons yourself.",
-        commands, Applies.NEXT_GAME) { commands = it; st.raCommands = it }
-    if (commands) SettingSwitch("Start button alone also opens the menu",
-        "Off: only Select + Start opens the menu, so pressing Start to pause a game never brings it up.",
-        startMenu, Applies.NEXT_GAME) { startMenu = it; st.raStartOpensMenu = it }
-    SettingSwitch("Keep RetroArch's menu above the Taco",
-        "On: the menu opens in a simple retro style inside the game's picture, so the Taco never covers it. " +
-            "Off: RetroArch's usual menu, which fills the whole screen and is partly hidden behind the Taco.",
-        menuAbove, Applies.NEXT_GAME) { menuAbove = it; st.raMenuAboveTaco = it }
-
-    SettingHeader("Saving and resuming")
-    SaveStateSettings(activity)
-    RaChoice(activity, "resume", "Resume where you left off",
-        "On: leaving a game saves your place automatically, and starting it again picks up right there.")
-    SettingSwitch("Ask \"Still playing?\" before switching games",
-        "Only one RetroArch game can run at a time. On: if you left a game with Home and start a different one, " +
-            "Taco Launcher asks whether to go back to the old game or close it, and whether to keep your place in it. " +
-            "Off: the new game simply replaces the old one. Using the Exit game hotkey never asks.",
-        ask, Applies.NOW) { ask = it; st.raAskBeforeSwitch = it }
-    RaChoice(activity, "pauseMenu", "Pause the game while the menu is open",
-        "On: the game stops while RetroArch's menu is showing.")
-
-    SettingHeader("Your own RetroArch changes")
-    SettingChoice("Which of your RetroArch saves to use",
-        "Inside RetroArch you can save your own controls, settings (called overrides) and core options for one " +
-            "game or a whole system. This picks which of them Taco Launcher's games use. Core options and saved " +
-            "shaders are always used.",
+    // Shown first, so you see straight away whether your own RetroArch setup or Taco Launcher's wins.
+    SettingChoice("Your own RetroArch changes",
+        "Controls whether Taco Launcher uses the controls and settings you saved inside RetroArch, or leaves them out.",
         listOf(
             Triple("remaps", "Controls",
                 "Your saved controls are used. Saved settings (overrides) are skipped, because EmuDeck's add borders " +
                     "and stretch the picture behind the Taco. Handheld games with the real console look always keep " +
-                    "what you save."),
+                    "what you save. Core options and saved shaders are always used."),
             Triple("all", "Everything",
                 "Everything you saved in RetroArch is used, including EmuDeck's. Careful: it can add borders, stretch " +
                     "the picture behind the Taco, or change the hotkeys."),
@@ -373,6 +414,55 @@ private fun RetroArchGamesSection(activity: MainActivity, onAdjustPicture: () ->
                 "Every game starts with only Taco Launcher's settings and your normal RetroArch setup. Your saved " +
                     "files are ignored, not deleted."),
         ), extras, Applies.NEXT_GAME) { extras = it; st.raExtras = it }
+
+    SettingHeader("Menu and quitting")
+    SettingSwitch("Let Taco Launcher handle the menu and quitting",
+        "Select + Start opens RetroArch's menu, and leaving a game closes RetroArch fully so the next game starts " +
+            "cleanly. Needs shortcut buttons turned on. Turn off only if you set up RetroArch's buttons yourself.",
+        commands, Applies.NEXT_GAME) { commands = it; st.raCommands = it }
+    if (commands) SettingSwitch("Start button alone also opens the menu",
+        "Opens RetroArch's menu with a single press of Start, instead of only Select + Start.",
+        startMenu, Applies.NEXT_GAME) { startMenu = it; st.raStartOpensMenu = it }
+    SettingSwitch("Keep RetroArch's menu above the Taco",
+        "Shows RetroArch's menu in a simple style inside the game picture, so the Taco never hides any of it.",
+        menuAbove, Applies.NEXT_GAME) { menuAbove = it; st.raMenuAboveTaco = it }
+
+    SettingHeader("Picture")
+    GameCard("Game picture", "Opens a live preview to adjust the game's size and position in RetroArch.",
+        SETTINGS_LOOK, tile = "🖼", subtitleLines = 2) { onAdjustPicture() }
+    GameCard("Real console screen looks", "Real handheld screens at true size, old TV looks for home consoles, " +
+        "and pixel-sharp sizing for RetroArch games.", SETTINGS_LOOK, tile = "🕹", subtitleLines = 2) { onOpenLooks() }
+    SettingSwitch("Full screen (no window frame)",
+        "Games fill the screen with no pop-up window frame, and the picture stays above the Taco. Off: games open " +
+            "in a pop-up window and the picture options below don't apply.",
+        full, Applies.NEXT_GAME) { full = it; st.retroArchFullScreen = it }
+    if (full) {
+        val sample = remember { com.pockettaco.salsa.SYSTEMS.first { it.id == "snes" } }
+        SettingChoice("Picture position",
+            "Places the RetroArch game picture near the top, or stretches it taller. To change one game, hold A on it → Screen layout.",
+            listOf(
+                Triple("auto", "Auto", "Keeps the game's shape, in the game window set under Pocket Taco & Screen Layout."),
+                Triple("top", "Top", "Keeps the game's shape, starting at the very top of the screen."),
+                Triple("tall", "Tall", "Fills from the top of the screen down to the Taco Line. Best for upright arcade games like 1941."),
+            ), picture, Applies.NEXT_GAME,
+            preview = { LayoutPreview(activity, sample, com.pockettaco.salsa.RetroArchPlacement.Layout.of(it)) },
+        ) { picture = it; st.raPictureDefault = it }
+        RaChoice(activity, "smooth", "Smooth picture",
+            "Softens sharp pixel edges in RetroArch. Off keeps crisp, blocky pixels.")
+        RaChoice(activity, "fps", "Show frames per second",
+            "Shows a live speed counter in the corner while playing in RetroArch.")
+    }
+
+    SettingHeader("Playing and saving")
+    RaChoice(activity, "resume", "Resume where you left off",
+        "Automatically saves your place when you leave a game, and picks up there the next time you start it.")
+    SettingSwitch("Ask \"Still playing?\" before switching games",
+        "Only one RetroArch game runs at a time. Asks before closing the game you left to start a different one, " +
+            "and whether to keep your place in it. Using the Exit game shortcut never asks.",
+        ask, Applies.NOW) { ask = it; st.raAskBeforeSwitch = it }
+    RaChoice(activity, "pauseMenu", "Pause the game while the menu is open",
+        "Freezes the game whenever RetroArch's menu is showing.")
+    SaveStateSettings(activity)
 }
 
 /** A three-way RetroArch option: leave it to RetroArch, or force on or off. */
@@ -404,8 +494,9 @@ private fun HomeLookSection(activity: MainActivity) {
     }
     var confirmReset by remember { mutableStateOf(false) }
 
-    SettingHeader("Home screen layout", "How consoles are shown on the home screen. Tip: on the home screen, Select switches " +
-        "the view, and Start (or holding a console) opens its menu.")
+    Text("View", color = Color.White)
+    Text("How consoles are shown on the home screen. Tip: on the home screen, Select switches the view.",
+        color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         com.pockettaco.salsa.HomeView.entries.forEach { v ->
             if (custom.homeView == v) Button(onClick = { custom.homeView = v }) { Text(v.label) }
@@ -415,14 +506,14 @@ private fun HomeLookSection(activity: MainActivity) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Lock the view", color = Color.White)
-            Text("On: Select no longer switches the view on the home screen or in game lists. You can still change it here.",
+            Text("Stops Select from switching the view by accident on the home screen or in game lists. You can still change it here.",
                 color = Color(0xFF999999), style = MaterialTheme.typography.bodySmall)
         }
         Switch(custom.viewLocked, { custom.viewLocked = it })
     }
     val view = custom.homeView
     if (view == com.pockettaco.salsa.HomeView.BIG || view == com.pockettaco.salsa.HomeView.SMALL) {
-        Text("Icon grid for ${view.label.lowercase()}. Icons resize to fit.",
+        Text("Icon grid for ${view.label.lowercase()}: how many icons fit across and down. Icons resize to fit.",
             color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
         @Composable
         fun stepper(label: String, value: Int, range: IntRange, set: (Int) -> Unit) {
@@ -442,7 +533,9 @@ private fun HomeLookSection(activity: MainActivity) {
             GridPreview(custom.gridColumns(view), custom.gridRows(view), activity.settings.coveredFraction)
         }
     }
-    SettingHeader("Background")
+    Text("Background", color = Color.White)
+    Text("A built-in colour or your own picture behind Taco Launcher's menus.",
+        color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         com.pockettaco.salsa.BACKDROPS.forEachIndexed { i, b ->
             val picked = custom.background == i
@@ -482,14 +575,13 @@ private fun HomeLookSection(activity: MainActivity) {
 private fun BoxArtSection(activity: MainActivity) {
     var on by remember { mutableStateOf(activity.settings.boxArt) }
     var cleared by remember { mutableStateOf(false) }
-    SettingHeader("Box art")
     SettingSwitch("Show box art",
-        "On: each game's cover picture is downloaded the first time it shows in a game list, then kept on your " +
-            "phone. Works best when game files have their full names, like \"Pokemon - Crystal Version (USA)\". " +
+        "Shows each game's cover picture in your game lists. Each one downloads the first time it's needed, then " +
+            "stays on your phone. Works best when game files have their full names, like \"Pokemon - Crystal Version (USA)\". " +
             "Not available for Arcade.",
         on, Applies.NOW) { on = it; activity.settings.boxArt = it }
     if (on) OutlinedButton(onClick = { com.pockettaco.salsa.BoxArt.clear(); cleared = true }) {
-        Text(if (cleared) "✓ Done. Pictures will download again" else "Download all box art again")
+        Text(if (cleared) "✓ Done. Pictures will download again" else "Download all box art again (clears saved pictures)")
     }
 }
 
@@ -600,8 +692,9 @@ private fun MenuButtonsSection(activity: MainActivity) {
     LaunchedEffect(step) { if (step >= 0) { kotlinx.coroutines.delay(30000); if (step >= 0) { save(); stop() } } }
     DisposableEffect(Unit) { onDispose { stop() } }
 
-    SettingHeader("Teach your buttons", "If a button does the wrong thing in Taco Launcher's menus, press " +
-        "Teach buttons and press each button when asked.")
+    Text("Teach buttons", color = Color.White)
+    Text("Press each button on your controller when asked, so Taco Launcher knows which is which.",
+        color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
     Text(
         if (step >= 0) "Press ${buttons[step].label} on your controller…  (${step + 1} of ${buttons.size})" +
             (note?.let { "\n$it" } ?: "")
@@ -615,7 +708,7 @@ private fun MenuButtonsSection(activity: MainActivity) {
         color = if (step >= 0) Color(0xFF4CFF9A) else Color(0xFFAAAAAA),
         style = MaterialTheme.typography.bodySmall,
     )
-    Text("These are for Taco Launcher's menus only. Inside games, each emulator has its own button settings.",
+    Text("Swap A and B swaps confirm and back in Taco Launcher's menus only. Game controls don't change.",
         color = Color(0xFF999999), style = MaterialTheme.typography.bodySmall)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { if (step < 0) start() else { save(); stop() } }) {
@@ -707,7 +800,7 @@ private fun FavoriteButtonSection(activity: MainActivity) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Favorite button: ${current?.label ?: "Off"}", color = Color.White)
-            Text("Adds the game you're on to your favorites. Holding A on a game (or pressing Start) also works.",
+            Text("Which button adds or removes a game from your favorites. Holding A on a game (or Start) also works.",
                 color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
         }
         OutlinedButton(onClick = {
@@ -741,8 +834,9 @@ private fun SystemsSection(activity: MainActivity, onRescan: () -> Unit) {
         }
     }
 
-    SettingHeader("Systems", "Choose which app plays each system. You can also give a system its own games folder; " +
-        "it then uses only that folder instead of the main one.")
+    Text("Systems", color = Color.White)
+    Text("Which emulator runs each console. You can also give a system its own games folder; it then uses only " +
+        "that folder instead of the main one.", color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
     key(version) {
         com.pockettaco.salsa.SYSTEMS.forEach { system ->
             val chosen = activity.settings.emulatorFor(system.id)
@@ -790,7 +884,9 @@ private fun SystemsSection(activity: MainActivity, onRescan: () -> Unit) {
 @Composable
 private fun GameNamesSection(activity: MainActivity) {
     val st = activity.settings
-    SettingHeader("Game names", "Game names are tidied up by default. Turn these on to show more of the file name.")
+    Text("Game names", color = Color.White)
+    Text("Which extra details from the file name show next to game titles. Names are tidied up by default.",
+        color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
     val example = "Tetris (NINTENDO) 1989 USA V1.1 (Proto).gb"
     Text("Example: $example  →  ${GameNames.label(example, example.substringBeforeLast('.'))}",
         color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
@@ -909,7 +1005,7 @@ private fun ScreenModeSection(activity: MainActivity) {
     var mode by remember { mutableStateOf(st.screenMode) }
     var rotation by remember { mutableStateOf(st.fullRotation) }
     var auto by remember { mutableStateOf(st.autoFullSideways) }
-    SettingChoice("Screen mode", "Play with the Pocket Taco clipped on, or with it off (or another controller).",
+    SettingChoice("Screen mode", "Keep everything above the controller, or use your whole screen.",
         listOf(
             Triple("taco", "🌮 Taco mode", "Menus and games stay above the Taco Line, with the phone upright. " +
                 "This is the normal setting."),
@@ -918,7 +1014,7 @@ private fun ScreenModeSection(activity: MainActivity) {
         ), mode, Applies.NOW,
     ) { mode = it; st.screenMode = it; activity.updateScreenMode() }
     SettingChoice("Which way full screen faces",
-        "Only for full screen. This turns Taco Launcher's menus. Emulators decide for themselves, usually by following your phone's auto-rotate.",
+        "Which way the screen turns when Taco mode is off. Emulators decide for themselves, usually by following your phone's auto-rotate.",
         listOf(
             Triple("sideways", "Sideways", "Always on its side (either way round)."),
             Triple("turn", "Turns with phone", "Follows how you hold the phone, even if auto-rotate is off."),
@@ -926,9 +1022,8 @@ private fun ScreenModeSection(activity: MainActivity) {
         ), rotation, Applies.NOW,
     ) { rotation = it; st.fullRotation = it; activity.updateScreenMode() }
     SettingSwitch("Turn the phone sideways for full screen",
-        "On: in Taco mode, hold the phone sideways for a moment to switch to full screen, and stand it upright " +
-            "to go back. (Your phone can't tell when the Taco is unclipped, so turning it is the signal.) A game " +
-            "that's already running keeps its layout until you start the next one." +
+        "Switches to full screen whenever you hold your phone sideways, and back to Taco mode when you stand it " +
+            "upright. A game that's already running keeps its layout until you start the next one." +
             if (mode == "full") " Does nothing right now, because Screen mode is already full screen." else "",
         auto, Applies.NOW,
     ) { auto = it; st.autoFullSideways = it; activity.updateScreenMode() }
