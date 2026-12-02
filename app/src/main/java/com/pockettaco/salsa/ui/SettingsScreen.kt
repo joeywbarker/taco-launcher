@@ -1,6 +1,10 @@
 package com.pockettaco.salsa.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.horizontalScroll
@@ -216,9 +220,52 @@ fun SettingsScreen(
         if (scope != null) Text(scope, color = Color(0xFF8FD3FF), style = MaterialTheme.typography.bodySmall)
         when (page) {
             null -> {
-                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-                    placeholder = { Text("🔍  Search settings") },
-                    trailingIcon = { if (query.isNotEmpty()) TextButton(onClick = { query = "" }) { Text("✕") } })
+                // The search box only starts typing when you pick it (tap, or A on the controller).
+                // Moving with the D-pad passes over it like any button, so it can't trap you and
+                // the keyboard doesn't pop up by itself.
+                var typing by remember { mutableStateOf(false) }
+                val fieldFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+                val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+                val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+                fun stopTyping(dir: androidx.compose.ui.focus.FocusDirection?) {
+                    keyboard?.hide(); typing = false
+                    if (dir != null) focusManager.moveFocus(dir)
+                }
+                if (typing) {
+                    LaunchedEffect(Unit) { runCatching { fieldFocus.requestFocus() }; keyboard?.show() }
+                    OutlinedTextField(query, { query = it },
+                        Modifier.fillMaxWidth().focusRequester(fieldFocus)
+                            .onPreviewKeyEvent { e ->
+                                if (e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                when (e.key) {
+                                    androidx.compose.ui.input.key.Key.DirectionDown -> { stopTyping(androidx.compose.ui.focus.FocusDirection.Down); true }
+                                    androidx.compose.ui.input.key.Key.DirectionUp -> { stopTyping(androidx.compose.ui.focus.FocusDirection.Up); true }
+                                    androidx.compose.ui.input.key.Key.Back, androidx.compose.ui.input.key.Key.ButtonB,
+                                    androidx.compose.ui.input.key.Key.Escape -> { stopTyping(androidx.compose.ui.focus.FocusDirection.Down); true }
+                                    else -> false
+                                }
+                            },
+                        singleLine = true,
+                        placeholder = { Text("🔍  Search settings") },
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { stopTyping(androidx.compose.ui.focus.FocusDirection.Down) }),
+                        trailingIcon = { if (query.isNotEmpty()) TextButton(onClick = { query = "" }) { Text("✕") } })
+                } else {
+                    var boxFocused by remember { mutableStateOf(false) }
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                            .border(if (boxFocused) 2.dp else 1.dp, if (boxFocused) Color.White else Color(0xFF777777),
+                                RoundedCornerShape(4.dp))
+                            .onFocusChanged { boxFocused = it.isFocused }
+                            .clickable { typing = true }
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(if (query.isEmpty()) "🔍  Search settings" else "🔍  $query",
+                            color = if (query.isEmpty()) Color(0xFFAAAAAA) else Color.White, modifier = Modifier.weight(1f))
+                        if (query.isNotEmpty()) TextButton(onClick = { query = "" }) { Text("✕") }
+                    }
+                }
                 val words = query.trim().lowercase().split(' ').filter { it.isNotEmpty() }
                 if (words.isEmpty()) SETTINGS_PAGES.forEach { p ->
                     GameCard(p.title, p.scope, SETTINGS_LOOK, tile = p.tile, subtitleLines = 3) { page = p.key }
