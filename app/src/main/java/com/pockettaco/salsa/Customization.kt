@@ -389,7 +389,7 @@ fun shortcutKey(title: String): String? = when {
     title.startsWith("🕘") -> "recent"
     title.startsWith("★") -> "favorites"
     title.startsWith("🎲") -> "random"
-    title == "Emulators" -> "emulators"
+    title == "Apps" || title == "Emulators" -> "emulators"
     title == "Settings" -> "settings"
     else -> null
 }
@@ -401,7 +401,7 @@ fun startSpotName(spot: String?): String = when {
     spot == "recent" -> "Recently played"
     spot == "favorites" -> "Favorites"
     spot == "random" -> "Random game"
-    spot == "emulators" -> "Emulators"
+    spot == "emulators" -> "Apps"
     spot == "settings" -> "Settings"
     spot.startsWith("sys:") -> SYSTEMS.firstOrNull { it.id == spot.removePrefix("sys:") }?.let { systemName(it) } ?: "A console"
     else -> "Where you left off (the usual)"

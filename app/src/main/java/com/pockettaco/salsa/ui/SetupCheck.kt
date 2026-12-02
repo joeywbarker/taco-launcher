@@ -55,6 +55,9 @@ fun setupItems(
             },
             "Get RetroArch") { openStorePage(activity, "com.retroarch") },
     )
+    items += SetupItem(canUsePopupWindows(activity), "Apps fit above the Taco",
+        if (canUsePopupWindows(activity)) "Games and apps open in a window above the Taco Line." else POPUP_WINDOWS_HOWTO,
+        "Open Developer options") { openPopupWindowsSetting(activity) }
     // A console's own folder that Android forgot (this happens after reinstalling).
     SYSTEMS.forEach { sys ->
         val f = st.folderFor(sys.id) ?: return@forEach
