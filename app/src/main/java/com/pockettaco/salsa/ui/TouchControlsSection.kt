@@ -42,20 +42,37 @@ fun TouchControlsSection(activity: MainActivity) {
     SettingSwitch("Close and Cancel buttons in menus",
         "Adds on-screen Close and Cancel buttons to Taco Launcher's pop-up menus, so you don't need the B button.",
         t.closeItems.value) { t.closeItems.value = it; st.touchCloseItems = it }
+}
 
-    SettingChoice("What the hints show",
-        "The button hints along the bottom of the home screen and game lists.",
+/**
+ * The button guide bar along the bottom of the home screen and game lists (A Open, B Back...).
+ * Shown first on its tab, as one plain on/off switch, because hiding it by accident also hides
+ * the reminder of how to switch views.
+ */
+@Composable
+fun ButtonGuideSettings(activity: MainActivity) {
+    val st = activity.settings
+    val t = TouchControls
+    val shown = t.hintStyle.value != "hidden"
+    SettingSwitch("Show the bottom bar",
+        "The strip along the bottom of the screen that shows what A, B, Select and Start do. Off hides it completely.",
+        shown) { on ->
+        val style = if (on) "auto" else "hidden"
+        t.hintStyle.value = style; st.touchHintStyle = style
+    }
+    if (!shown) return
+    SettingChoice("What the bar shows", null,
         listOf(
-            Triple("auto", "Follow me", "Shows buttons while you use the controller, and touch tips once you touch the screen."),
-            Triple("buttons", "Buttons", "Always shows controller buttons (A, B, Start...)."),
-            Triple("touch", "Touch", "Always shows touch tips, for playing without a controller."),
-            Triple("hidden", "Hidden", "No hint bar, which gives games a little more room."),
+            Triple("auto", "Automatic", "Shows the controller buttons while you use the controller, and switches to tap and hold " +
+                "once you touch the screen."),
+            Triple("buttons", "Controller buttons", "Always shows the controller buttons (A, B, Start...)."),
+            Triple("touch", "Touch screen", "Always shows tap and hold, for using the phone without a controller."),
         ),
         t.hintStyle.value) { t.hintStyle.value = it; st.touchHintStyle = it }
-    SettingSwitch("Tap the button hints",
-        "Makes the button hints at the bottom tappable. Tapping \"B Back\" does the same as pressing B.",
+    SettingSwitch("Tap the bar to press buttons",
+        "Tap \"B Back\" on the bar and it works just like pressing B.",
         t.tapHints.value) { t.tapHints.value = it; st.touchTapHints = it }
-    SettingSwitch("Bigger hint buttons",
-        "Makes the bottom bar hints bigger and easier to read and tap.",
+    SettingSwitch("Bigger bottom bar",
+        "Bigger text and buttons on the bar, easier to read and tap.",
         t.bigHints.value) { t.bigHints.value = it; st.touchBigHints = it }
 }
