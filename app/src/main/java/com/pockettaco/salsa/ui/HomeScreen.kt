@@ -786,13 +786,18 @@ private fun NamesPanel(activity: MainActivity, id: String, onDone: () -> Unit) {
 private fun RenamePanel(id: String, onDone: () -> Unit) {
     val system = SYSTEMS.first { it.id == id }
     var text by remember { mutableStateOf(systemName(system)) }
-    val field = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
     PanelList("Rename", "Original name: ${system.name}") {
+        // Typed with Taco Launcher's own keyboard, above the Taco Line (the phone's keyboard
+        // would open under the Taco).
         item("field") {
-            OutlinedTextField(text, { text = it.take(40) }, singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = TextBright, unfocusedTextColor = TextBright),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(field))
+            Text(text + "▏", color = TextBright, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
+        }
+        item("keys") {
+            Box(Modifier.padding(horizontal = 12.dp)) {
+                TacoKeyboard(text, { text = it.take(40) }, onDone = { Custom.setName(id, text); onDone() },
+                    startCapital = true)
+            }
         }
         item("save") { GameCard("Save", null, lookFor(id), tile = "✓") { Custom.setName(id, text); onDone() } }
         item("default") { GameCard("Use original name", system.name, SETTINGS_LOOK, tile = "↺") { Custom.setName(id, null); onDone() } }
