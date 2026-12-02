@@ -46,8 +46,7 @@ fun TouchControlsSection(activity: MainActivity) {
 
 /**
  * The button guide bar along the bottom of the home screen and game lists (A Open, B Back...).
- * Shown first on its tab, as one plain on/off switch, because hiding it by accident also hides
- * the reminder of how to switch views.
+ * Shown first on its tab, as one plain on/off switch, so it's easy to find again.
  */
 @Composable
 fun ButtonGuideSettings(activity: MainActivity) {
@@ -55,7 +54,8 @@ fun ButtonGuideSettings(activity: MainActivity) {
     val t = TouchControls
     val shown = t.hintStyle.value != "hidden"
     SettingSwitch("Show the bottom bar",
-        "The strip along the bottom of the screen that shows what A, B, Select and Start do. Off hides it completely.",
+        "The strip along the bottom of the screen that shows what A, B and Start do. The view switch stays " +
+            "either way; only Lock the view removes it.",
         shown) { on ->
         val style = if (on) "auto" else "hidden"
         t.hintStyle.value = style; st.touchHintStyle = style
