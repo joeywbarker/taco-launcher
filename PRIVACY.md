@@ -26,8 +26,8 @@ saved where you choose.
 - **Appear on top:** to open Taco Launcher by itself when the controller connects.
 - **Accessibility (button helper, optional):** to make controller hotkeys (such as Exit game) work
   while a game is open, and to add a "Use this folder" button above the controller in Android's
-  folder picker. It only looks at controller button presses and the folder picker screen. It does not
-  read, store or send what you type or what is on your screen.
+  folder picker. It only looks at controller button presses and, in Android's folder picker, the
+  "Use this folder" and "Allow" buttons. It does not read, store or send what you type or what is on your screen.
 
 ## Contact
 
