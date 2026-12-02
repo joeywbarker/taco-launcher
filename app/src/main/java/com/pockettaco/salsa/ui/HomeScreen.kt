@@ -382,9 +382,10 @@ private fun SystemsView(
     ShortcutStrip(systems.isNotEmpty(), lastPlayed, recentCount, favoriteCount, emulatorCount, onFocused,
         onLastPlayed, onOpenRecent, onOpenFavorites, onRandom, onOpenApps, onOpenSettings, spotPair)
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-    // Everything fits on one screen, never scrolls: with more systems than the chosen
+    // Everything fits on one screen where it can: with more systems than the chosen
     // columns x rows there are more rows (and, if icons would get too tiny, more columns),
-    // and the icons, counts and names all shrink to fit.
+    // and the icons shrink to fit. When crowded, names and counts go first; only if pictures
+    // would still be too small does the grid scroll.
     val count = systems.size + (if (empty) 1 else 0)
     val longestBadge = (systems.maxOfOrNull { it.second.size } ?: 0).toString()
     val fit = remember(maxWidth, maxHeight, cols, rows, count, longestBadge) {
@@ -467,7 +468,7 @@ private fun SystemsView(
         Modifier.fillMaxSize(),
         state = gridState,
         horizontalArrangement = Arrangement.SpaceEvenly,
-        userScrollEnabled = false,
+        userScrollEnabled = fit.scroll,
     ) {
         if (empty) item {
             Bubble(SystemLook("+", Color(0xFF4CFF9A), Color(0xFF138A4F)), "Add games", size = size, labelWidth = labelW,
@@ -478,7 +479,7 @@ private fun SystemsView(
             item(system.id) {
                 val name = systemName(system)
                 Box(dragModifier(system.id), contentAlignment = Alignment.Center) {
-                    Bubble(lookFor(system.id), name, badge = "${games.size}", size = size, labelWidth = labelW,
+                    Bubble(lookFor(system.id), name, badge = if (fit.badges) "${games.size}" else null, size = size, labelWidth = labelW,
                         labelSize = labelSize, vPad = vPad, showLabel = fit.labels,
                         focusRequester = if (i == focusIndex) first else null,
                         image = Custom.icon(system.id),
@@ -493,22 +494,31 @@ private fun SystemsView(
     }
 }
 
-private data class GridFit(val cols: Int, val size: Dp, val vPad: Dp, val labelSize: Float, val labelW: Dp, val labels: Boolean = true)
+private data class GridFit(val cols: Int, val size: Dp, val vPad: Dp, val labelSize: Float, val labelW: Dp,
+    val labels: Boolean = true, val badges: Boolean = true, val scroll: Boolean = false)
 
 /** Works out the biggest icons that let [count] systems all fit in a [w] x [h] space. */
 private fun gridFit(w: Dp, h: Dp, cols: Int, rows: Int, count: Int, badge: String): GridFit {
-    val withNames = gridFit(w, h, cols, rows, count, badge, labels = true)
-    if (withNames.size >= SMALLEST_NAMED_ICON) return withNames
-    // Lots of consoles in a short space: the names would squeeze the pictures down to dots.
-    // Drop the names under each icon (the selected console's name shows at the top instead).
-    val noNames = gridFit(w, h, cols, rows, count, badge, labels = false)
-    return if (noNames.size > withNames.size) noNames else withNames
+    val full = gridFit(w, h, cols, rows, count, badge, labels = true, badges = true)
+    if (full.size >= SMALLEST_NAMED_ICON) return full
+    // Lots of consoles in a short space: the names and game counts would squeeze the pictures
+    // down to dots. Drop them and give the pictures the room; the selected console's name and
+    // game count show at the top of the screen instead.
+    val clean = gridFit(w, h, cols, rows, count, badge, labels = false, badges = false)
+    val best = if (clean.size > full.size) clean else full
+    // Never shrink pictures past the point where you can tell consoles apart: keep them at
+    // least this big and let the grid scroll (the D-pad scrolls it as you move).
+    return if (best.size >= SMALLEST_ICON) best
+        else clean.copy(size = SMALLEST_ICON, scroll = true)
 }
+
+/** The smallest a console picture gets before the grid scrolls instead. */
+private val SMALLEST_ICON = 44.dp
 
 /** Below this, console pictures are too small to make out, so names under them are dropped. */
 private val SMALLEST_NAMED_ICON = 52.dp
 
-private fun gridFit(w: Dp, h: Dp, cols: Int, rows: Int, count: Int, badge: String, labels: Boolean): GridFit {
+private fun gridFit(w: Dp, h: Dp, cols: Int, rows: Int, count: Int, badge: String, labels: Boolean, badges: Boolean): GridFit {
     fun tryCols(c: Int): GridFit {
         val r = maxOf(rows, (count + c - 1) / c)
         val cellW = w / c
@@ -520,13 +530,13 @@ private fun gridFit(w: Dp, h: Dp, cols: Int, rows: Int, count: Int, badge: Strin
         // fits the cell's height, and the pill fits beside the icon inside the cell's width.
         var size = minOf(cellW - 12.dp, 170.dp)
         while (size > 12.dp) {
-            val tall = bubbleHeight(size, labelSize, vPad, badge = true, label = labels) * 1.04f <= cellH
+            val tall = bubbleHeight(size, labelSize, vPad, badge = badges, label = labels) * 1.04f <= cellH
             val sideRoom = (cellW - size - 8.dp) / 2
-            val wide = size <= cellW - 12.dp && badgeOverhang(size, badge) <= sideRoom
+            val wide = size <= cellW - 12.dp && (!badges || badgeOverhang(size, badge) <= sideRoom)
             if (tall && wide) break
             size -= 2.dp
         }
-        return GridFit(c, size.coerceAtLeast(12.dp), vPad, labelSize, labelW, labels)
+        return GridFit(c, size.coerceAtLeast(12.dp), vPad, labelSize, labelW, labels, badges)
     }
     var best = tryCols(cols)
     var c = cols + 1
