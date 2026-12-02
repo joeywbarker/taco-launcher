@@ -89,3 +89,25 @@ fun <T> SettingChoice(
 }
 
 private fun Modifier.clip8() = this.then(Modifier.background(Color(0x14FFFFFF), RoundedCornerShape(10.dp)))
+
+/**
+ * Small ▲ / ▼ arrows at the top and bottom edge of a scrolling page, shown only while there is
+ * more to see in that direction, so a list that's cut off doesn't look like it simply ends.
+ * Call inside the Box that holds the scrolling Column.
+ */
+@Composable
+fun androidx.compose.foundation.layout.BoxScope.ScrollHints(state: androidx.compose.foundation.ScrollState) {
+    @Composable
+    fun arrow(symbol: String, align: Alignment) {
+        Box(
+            Modifier.align(align).padding(vertical = 4.dp).size(28.dp)
+                .background(Color(0xCC000000), androidx.compose.foundation.shape.CircleShape)
+                .border(1.dp, Color(0x55FFFFFF), androidx.compose.foundation.shape.CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(symbol, color = Color.White, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+    if (state.canScrollBackward) arrow("▲", Alignment.TopCenter)
+    if (state.canScrollForward) arrow("▼", Alignment.BottomCenter)
+}

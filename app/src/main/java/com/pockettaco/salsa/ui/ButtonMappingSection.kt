@@ -66,17 +66,18 @@ fun ButtonMappingSection(activity: MainActivity) {
     }
     DisposableEffect(Unit) { onDispose { stopListening() } }
 
-    Text("Button mapping", color = Color.White, fontWeight = FontWeight.Bold)
+    SettingHeader("Shortcut buttons", "Buttons that work in every game and app, like Home to leave a game " +
+        "or Select + Start for the emulator menu.")
     if (!mapperOn) {
         Text(
-            "To make buttons work inside games, switch on \"Taco Launcher buttons\" in Accessibility. " +
+            "Shortcut buttons are off. To turn them on, switch on \"Taco Launcher buttons\" in Android's Accessibility settings. " +
                 "If Android says it's restricted: Settings → Apps → Taco Launcher → ⋮ → Allow restricted settings, then try again.",
             color = Color(0xFFFFC107), style = MaterialTheme.typography.bodySmall,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = {
                 activity.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            }) { Text("Turn on button mapping") }
+            }) { Text("Turn on shortcut buttons") }
             // App info is where the ⋮ → "Allow restricted settings" option lives.
             OutlinedButton(onClick = {
                 activity.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -84,12 +85,12 @@ fun ButtonMappingSection(activity: MainActivity) {
             }) { Text("App info") }
         }
     } else {
-        Text("On: these work inside games. In this menu A and B always work normally.",
+        Text("Shortcut buttons are on. On this page, A and B always work normally.",
             color = Color(0xFF4CFF9A), style = MaterialTheme.typography.bodySmall)
         Text("Last button seen in a game: " + (lastKey ?: "none yet"),
             color = Color(0xFFBBBBBB), style = MaterialTheme.typography.bodySmall)
     }
-    Text("Choose Set, then press the button you want (or hold two together for a combo).",
+    Text("Tap Set, then press the button you want (or hold two together).",
         color = Color(0xFF999999), style = MaterialTheme.typography.bodySmall)
 
     MapAction.entries.forEach { action ->

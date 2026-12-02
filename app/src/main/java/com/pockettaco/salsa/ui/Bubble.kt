@@ -172,6 +172,8 @@ fun GameCard(
     highlight: Boolean = false,
     onFocused: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
+    /** How many lines the subtitle may use before it's cut off with "…". */
+    subtitleLines: Int = 1,
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -212,7 +214,7 @@ fun GameCard(
                 fontWeight = if (focused) FontWeight.Bold else FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) Text(subtitle, color = if (focused) Color.White else TextDim,
-                fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                fontSize = 12.sp, maxLines = subtitleLines, overflow = TextOverflow.Ellipsis)
         }
         if (focused) Text("▶", color = Color.White, fontSize = 14.sp)
     }

@@ -66,7 +66,7 @@ fun setupItems(
         val bt = Build.VERSION.SDK_INT < 31 || hasBluetoothPermission(activity)
         items += SetupItem(bt && canAppearOnTop(activity), "Opens by itself when the Taco connects",
             "Android needs two permissions for this: \"Nearby devices\" and \"Appear on top\". " +
-                "Or turn the feature off in Settings → Controller & buttons.",
+                "Or turn the feature off in Settings → Controller.",
             if (!canAppearOnTop(activity)) "Allow Appear on top" else "Allow Nearby devices") {
             if (!canAppearOnTop(activity)) open(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                 Uri.parse("package:${activity.packageName}")))

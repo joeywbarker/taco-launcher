@@ -25,27 +25,26 @@ fun GameWindowSection(activity: MainActivity, covered: Float) {
     var height by remember { mutableFloatStateOf(s.windowHeight) }
     var position by remember { mutableFloatStateOf(s.windowPosition) }
 
-    Text("Game window", color = Color.White, fontWeight = FontWeight.Bold)
     Row(verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Fit the window to each console's screen", color = Color.White, modifier = Modifier.weight(1f))
+                Text("Size it to fit each console's screen shape", color = Color.White, modifier = Modifier.weight(1f))
                 Switch(auto, { auto = it; s.autoFitGame = it })
             }
             if (!auto) {
-                Text("Window height: ${(height * 100).toInt()}% of the screen", color = Color.White)
+                Text("Height: ${(height * 100).toInt()}% of the screen", color = Color.White)
                 Slider(height, { height = it; s.windowHeight = it }, valueRange = 0.2f..1f)
             }
             Text(
                 when {
-                    position > 0.95f -> "Position: just above the Pocket Taco"
-                    position < 0.05f -> "Position: top of the screen"
-                    else -> "Position: ${(position * 100).toInt()}% of the way down"
+                    position > 0.95f -> "Sits just above the Taco"
+                    position < 0.05f -> "Sits at the top of the screen"
+                    else -> "Sits ${(position * 100).toInt()}% of the way down"
                 },
                 color = Color.White,
             )
             Slider(position, { position = it; s.windowPosition = it })
-            Text("Close the game and reopen it to see changes.", color = Color(0xFF777777),
+            Text("Changes show the next time you start a game.", color = Color(0xFF777777),
                 style = MaterialTheme.typography.bodySmall)
         }
         Spacer(Modifier.width(12.dp))
