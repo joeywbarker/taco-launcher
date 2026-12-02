@@ -31,3 +31,34 @@ fun openApp(context: Context, pkg: String) {
 fun openAppAboveTaco(activity: MainActivity, pkg: String) {
     activity.packageManager.getLaunchIntentForPackage(pkg)?.let { openSystemScreen(activity, it) }
 }
+
+/**
+ * Whether this phone lets apps open in a pop-up window, which is how Taco Launcher keeps
+ * other apps above the Taco Line. Samsung phones do; most others need Android's
+ * "Enable freeform windows" switch (Developer options) turned on once.
+ */
+fun canUsePopupWindows(context: android.content.Context): Boolean {
+    if (android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)) return true
+    if (context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_FREEFORM_WINDOW_MANAGEMENT)) return true
+    return runCatching {
+        android.provider.Settings.Global.getInt(context.contentResolver, "enable_freeform_support", 0) != 0
+    }.getOrDefault(false)
+}
+
+/** Plain-words steps for phones that need the pop-up window switch turned on. */
+const val POPUP_WINDOWS_HOWTO =
+    "This phone needs one switch turned on so apps can open above the Taco instead of full screen. " +
+        "Do this once, before clipping the Taco on: Settings → About phone → tap \"Build number\" 7 times. " +
+        "Then in Developer options turn on \"Enable freeform windows\" and \"Force activities to be resizable\", " +
+        "and restart the phone."
+
+/** Opens Developer options, or About phone if Developer options isn't switched on yet. */
+fun openPopupWindowsSetting(activity: MainActivity) {
+    val dev = Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+    val about = Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS)
+    val devOn = runCatching {
+        android.provider.Settings.Global.getInt(activity.contentResolver,
+            android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) != 0
+    }.getOrDefault(false)
+    openSystemScreen(activity, if (devOn) dev else about)
+}

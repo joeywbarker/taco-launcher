@@ -910,6 +910,10 @@ private fun EmulatorList(activity: MainActivity, emulators: List<Emulator>, onGe
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 6.dp)) {
             item("back") { GameCard("Back", "or press B", SETTINGS_LOOK, tile = "←", onClick = onBack) }
+            if (!canUsePopupWindows(activity)) item("popup") {
+                GameCard("⚠ Apps may open full screen on this phone", POPUP_WINDOWS_HOWTO, SETTINGS_LOOK, tile = "!",
+                    subtitleLines = 6) { openPopupWindowsSetting(activity) }
+            }
             if (emulators.isEmpty()) item("get") {
                 GameCard("Get emulators", "Games need an emulator app. Start with RetroArch.", EMULATORS_LOOK, tile = "↓",
                     focusRequester = first, onClick = onGetMore)

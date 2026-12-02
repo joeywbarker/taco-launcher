@@ -50,7 +50,8 @@ To go back to your old home screen: Settings → Apps → Default apps → Home 
 ## Known limits
 
 - Only tested on one phone so far (Galaxy S26 Ultra).
-- Fitting apps above the Taco uses pop-up windows, which Samsung phones support. On phones that don't allow them, apps open full screen.
+- Fitting apps above the Taco uses pop-up windows. Samsung phones support them out of the box. Most other phones need
+  "Enable freeform windows" turned on once in Developer options; the setup check spots this and takes you there.
 - Other controllers work if you turn on "Treat any controller like a Pocket Taco", but they haven't been tested much.
 
 ## Found a problem?
