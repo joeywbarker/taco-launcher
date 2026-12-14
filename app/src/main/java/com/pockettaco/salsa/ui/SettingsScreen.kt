@@ -185,8 +185,8 @@ fun SettingsScreen(
                 hubRow("Home screen", "${Custom.homeView.label} view · background and reset",
                     "🏠", "home-look")
                 hubRow("Console artwork",
-                    if (Custom.slideshow) "Slideshow on · logos, controllers, console pictures"
-                    else "Slideshow off · logos, controllers, console pictures", "🖼", "pictures")
+                    if (Custom.slideshow) "Slideshow on · console pictures"
+                    else "Slideshow off · console pictures", "🖼", "pictures")
                 hubRow("Bottom bar",
                     if (TouchControls.hintStyle.value == "hidden") "Hidden"
                     else "Shown · ${hintStyleLabel(TouchControls.hintStyle.value)}", "▬", "bottom-bar")
@@ -214,7 +214,7 @@ fun SettingsScreen(
                 hubRow("Game artwork",
                     if (st.boxArt) "Shown in lists · box art, title screens, screenshots"
                     else "Hidden in lists · box art, title screens, screenshots", "🎴", "game-art")
-                hubRow("System artwork", "Logos, console and controller pictures per system", "🕹", "system-art")
+                hubRow("System artwork", "System icons, console pictures and controller pictures per system", "🕹", "system-art")
             }
             "controller" -> {
                 hubRow("Connection",

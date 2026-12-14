@@ -701,7 +701,7 @@ private fun GameMenu(
         if (uri != null) {
             scope.launch {
                 val err = BoxArt.setCustom(activity, game, uri)
-                Toast.makeText(activity, err ?: "✓ Cover picture updated", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, err ?: "✓ Box art updated", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -849,7 +849,7 @@ private fun GameMenu(
                     EMULATORS_LOOK, tile = "▭") { pickingLayout = true }
             }
             if (BoxArt.supports(game.system.id)) item("refresh_art") {
-                GameCard("Refresh cover picture", "Clears this game's saved cover and fetches it again",
+                GameCard("Refresh box art", "Clears this game's saved box art and fetches it again",
                     SETTINGS_LOOK, tile = "↺") {
                     BoxArt.clearOne(game)
                     scope.launch { BoxArt.fetchSlot(game, com.pockettaco.salsa.ArtSlot.BOXART) }
@@ -857,7 +857,7 @@ private fun GameMenu(
                 }
             }
             item("custom_art") {
-                GameCard("Pick custom cover picture", "Choose any image from your phone for this game",
+                GameCard("Pick custom box art", "Choose any image from your phone for this game",
                     SETTINGS_LOOK, tile = "🖼") {
                     coverPicker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }

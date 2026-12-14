@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Artwork for one console, by typed slot: system logo, controller picture, and
+ * Artwork for one console, by typed slot: system icon, controller picture, and
  * up to 10 console pictures of your own (see them all, turn any off, change
  * the order). Taco Launcher ships no art, so an empty slot shows the plain
  * text tile. Works with just the D-pad and A/B. Put it inside a scrolling
@@ -122,9 +122,16 @@ fun ConsolePicturesEditor(activity: MainActivity, id: String, onDone: () -> Unit
             val onCount = pics.count { it.on }
             Text("Artwork for $name", color = TextBright, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 16.dp))
-            Text("Taco Launcher ships no artwork. Each slot below is separate: a logo is never used as a " +
-                "console picture, and a controller picture never stands in for either. An empty slot shows " +
-                "the plain tile with the system's short name.",
+            Text("Taco Launcher ships no artwork. Each slot below is separate and never stands in " +
+                "for another. An empty slot shows the plain tile with the system's short name.",
+                color = TextDim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+            Text("System icon: the small picture themes show for this system. The scraped one is the " +
+                "libretro retrosystem icon, which shows the console and controller. It is not the " +
+                "system's logo wordmark.",
+                color = TextDim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+            Text("Console picture: a picture of the console hardware itself.",
+                color = TextDim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+            Text("Controller picture: a picture of the controller only.",
                 color = TextDim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
             if (note != null) Text(note!!, color = Color(0xFF8FD3FF), fontSize = 13.sp,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
@@ -138,8 +145,12 @@ fun ConsolePicturesEditor(activity: MainActivity, id: String, onDone: () -> Unit
                         Text(slot.label, color = TextBright, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                         Text(when {
                                 !has -> "None yet, plain tile shows"
+                                slot == ArtSlot.SYSTEM_LOGO &&
+                                    com.pockettaco.salsa.Artwork.scrapedSystemArtSource(slot, id) == "libretro retrosystem" ->
+                                    "Scraped system icon. Icon from the libretro retrosystem pack, " +
+                                        "shows the console and controller."
                                 com.pockettaco.salsa.Artwork.isScrapedSystemArt(slot, id) ->
-                                    "Scraped or imported picture"
+                                    "Imported picture"
                                 else -> "Your picture"
                             }, color = TextDim, fontSize = 12.sp)
                     }
@@ -155,8 +166,8 @@ fun ConsolePicturesEditor(activity: MainActivity, id: String, onDone: () -> Unit
                 if (slot == ArtSlot.SYSTEM_LOGO &&
                     com.pockettaco.salsa.SystemArt.supportsLogo(id) &&
                     (!has || com.pockettaco.salsa.Artwork.isScrapedSystemArt(slot, id))) {
-                    GameCard(if (busy) "Scraping logo…" else if (has) "Rescrape logo" else "Scrape logo",
-                        "From the libretro retrosystem pack. A logo you pick yourself is never replaced.",
+                    GameCard(if (busy) "Scraping icon…" else if (has) "Rescrape system icon" else "Scrape system icon",
+                        "From the libretro retrosystem pack.",
                         look, tile = "↓") {
                         if (!busy) {
                             busy = true
@@ -165,9 +176,9 @@ fun ConsolePicturesEditor(activity: MainActivity, id: String, onDone: () -> Unit
                                     listOf(id), replaceScraped = true) { _, _ -> }
                                 busy = false
                                 note = when {
-                                    r.found > 0 -> "Logo scraped for $name."
-                                    r.skipped > 0 -> "Kept the logo already there."
-                                    else -> "No logo found in the retrosystem pack for $name."
+                                    r.found > 0 -> "System icon scraped for $name."
+                                    r.skipped > 0 -> "Kept the system icon already there."
+                                    else -> "The retrosystem pack has no icon for $name."
                                 }
                             }
                         }
@@ -316,16 +327,16 @@ fun ConsolePicturesPage(activity: MainActivity) {
     }
     SlideshowSettings()
     SettingHeader("Artwork for each console",
-        "Pick a console to set its logo, controller picture and console pictures. Nothing ships with the app. " +
+        "Pick a console to set its system icon, console pictures and controller picture. Nothing ships with the app. " +
             "You can also get here from the home screen: press Start on a console, then Pictures.")
     SYSTEMS.forEach { s ->
         val pics = Custom.pictures(s.id)
         val off = pics.count { !it.on }
         val own = pics.count { !it.builtIn }
-        val logo = if (Custom.hasSystemArt(ArtSlot.SYSTEM_LOGO, s.id)) "logo ✓" else "no logo"
+        val icon = if (Custom.hasSystemArt(ArtSlot.SYSTEM_LOGO, s.id)) "icon ✓" else "no icon"
         val pad = if (Custom.hasSystemArt(ArtSlot.CONTROLLER, s.id)) "controller ✓" else "no controller"
         GameCard(systemName(s),
-            "$logo · $pad · ${pics.size} console pictures" + (if (off > 0) " · $off off" else ""),
+            "$icon · $pad · ${pics.size} console pictures" + (if (off > 0) " · $off off" else ""),
             lookFor(s.id), tile = lookFor(s.id).short, image = Custom.icon(s.id)) { chosen = s.id }
     }
 }

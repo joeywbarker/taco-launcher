@@ -240,7 +240,7 @@ fun AboutSection(activity: MainActivity) {
         }) { Text("Privacy Policy") }
     }
     Text("Taco Launcher is an independent, fan-made app. It is not affiliated with, endorsed by, or sponsored by GameSir, the makers of the Pocket Taco, RetroArch / Libretro, or any other company. All product names and trademarks belong to their respective owners and are used only to describe compatibility.", color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
-    Text("Artwork: Taco Launcher ships none. Box art, title screens and screenshots come from libretro-thumbnails when you scrape your own library; logos and console and controller pictures are ones you pick.",
+    Text("Artwork: Taco Launcher ships none. Box art, title screens and screenshots come from libretro-thumbnails when you scrape your own library; system icons come from the libretro retrosystem pack; console pictures and controller pictures are ones you pick or import.",
         color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
     Text("Screen look shaders & borders: unchanged from libretro/slang-shaders & glsl-shaders, Game Boy borders & shaders by Harlequin (GPL v3+); LCD Grid by cgwg (GPL); CRT-Geom by cgwg, Themaister & DOLLS (GPL); NTSC-Adaptive by Themaister & hunterk (GPL); GBC/GBA color by Pokefan531 & hunterk (public domain).",
         color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)

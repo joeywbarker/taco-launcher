@@ -11,19 +11,19 @@ import kotlin.math.sqrt
 
 /**
  * Typed artwork slots. A slot is never substituted for another: a controller
- * picture never appears where a console or logo belongs, a screenshot never
+ * picture never appears where a console picture or system icon belongs, a screenshot never
  * stands in for box art, and so on. Every view declares the slot it shows,
  * and a missing slot falls back to a plain text tile, not another slot.
  *
  * Taco Launcher ships no game or system art. Everything here is art the user
  * scraped for their own library or picked themselves, stored per slot:
- *   artwork/<slot>/<system>.png            system slots (logo, controller)
+ *   artwork/<slot>/<system>.png            system slots (icon, controller)
  *   artwork/<slot>/<system>/<game>.jpg     game slots (boxart, title, snap)
  * Console pictures the user added live in art/<system>/ (the CONSOLE slot,
  * managed by [Custom] because it supports several pictures and a slideshow).
  */
 enum class ArtSlot(val label: String, val folder: String, val systemSlot: Boolean) {
-    SYSTEM_LOGO("System logo", "system_logo", true),
+    SYSTEM_LOGO("System icon", "system_logo", true),
     CONSOLE("Console picture", "console", true),
     CONTROLLER("Controller picture", "controller", true),
     BOXART("Box art", "boxart", false),
@@ -137,6 +137,11 @@ object Artwork {
     fun isScrapedSystemArt(slot: ArtSlot, systemId: String) =
         ready && scrapedMarker(slot, systemId).exists()
 
+    /** Where scraped or imported system art came from, or null when it is user-picked. */
+    fun scrapedSystemArtSource(slot: ArtSlot, systemId: String): String? =
+        if (ready) runCatching { scrapedMarker(slot, systemId).readText().trim() }
+            .getOrNull()?.takeIf { it.isNotEmpty() } else null
+
     fun markScrapedSystemArt(slot: ArtSlot, systemId: String, source: String) {
         if (!ready) return
         val f = scrapedMarker(slot, systemId)
@@ -192,7 +197,7 @@ object Artwork {
         changed()
     }
 
-    /** Deletes user system art for one slot (logo or controller), every system. */
+    /** Deletes user system art for one slot (icon or controller), every system. */
     fun clearSystemArt(slot: ArtSlot) {
         if (!ready) return
         File(root, slot.folder).deleteRecursively()

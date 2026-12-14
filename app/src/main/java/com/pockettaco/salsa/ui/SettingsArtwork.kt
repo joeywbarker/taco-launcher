@@ -54,17 +54,17 @@ fun BoxArtSection(activity: MainActivity) {
 
     SettingSwitch("Show game artwork",
         "Shows box art you have scraped or picked in your game lists. Nothing downloads by itself: " +
-            "artwork only arrives when you scrape below or pick a cover for a game.",
+            "artwork only arrives when you scrape below or pick box art for a game.",
         on, Applies.NOW) { on = it; st.boxArt = it }
     if (on) {
-        SettingSwitch("Fill grid tiles with cover art",
-            "Crops game covers to fill square Grid view tiles edge-to-edge instead of fitting inside with borders.",
+        SettingSwitch("Fill grid tiles with box art",
+            "Crops box art to fill square Grid view tiles edge-to-edge instead of fitting inside with borders.",
             crop, Applies.NOW) { crop = it; st.boxArtCrop = it }
         Text("Scrape my library", color = TextBright, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Text("Downloads from libretro-thumbnails, only for games in your library. Box art, title screens " +
             "and screenshots are separate slots and never stand in for each other.",
             color = TextDim, fontSize = 12.sp)
-        SettingSwitch("Box art", "The game cover", wantBox, Applies.NOW) { wantBox = it }
+        SettingSwitch("Box art", "The picture from the game's box", wantBox, Applies.NOW) { wantBox = it }
         SettingSwitch("Title screens", "The picture at the start of the game", wantTitle, Applies.NOW) { wantTitle = it }
         SettingSwitch("Screenshots", "A picture of the game being played", wantSnap, Applies.NOW) { wantSnap = it }
         val slots = buildSet {
@@ -124,9 +124,9 @@ fun BoxArtSection(activity: MainActivity) {
                 val counts = com.pockettaco.salsa.ArtSlot.scrapable.joinToString(" · ") { slot ->
                     "${slot.label} ${com.pockettaco.salsa.Artwork.countFor(slot, id)}"
                 }
-                val logo = if (com.pockettaco.salsa.Custom.hasSystemArt(com.pockettaco.salsa.ArtSlot.SYSTEM_LOGO, id)) "logo ✓" else "no logo"
+                val icon = if (com.pockettaco.salsa.Custom.hasSystemArt(com.pockettaco.salsa.ArtSlot.SYSTEM_LOGO, id)) "icon ✓" else "no icon"
                 val pad = if (com.pockettaco.salsa.Custom.hasSystemArt(com.pockettaco.salsa.ArtSlot.CONTROLLER, id)) "controller ✓" else "no controller"
-                Text("$name: $counts · $logo · $pad", color = TextDim, fontSize = 12.sp)
+                Text("$name: $counts · $icon · $pad", color = TextDim, fontSize = 12.sp)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -137,7 +137,7 @@ fun BoxArtSection(activity: MainActivity) {
             }) { Text("Retry missing") }
             OutlinedButton(enabled = !scraping, onClick = {
                 com.pockettaco.salsa.BoxArt.clear(); report = null; progress = null
-                note = "All scraped game artwork cleared. Logos and pictures you picked are kept."
+                note = "All scraped game artwork cleared. System icons and pictures you picked are kept."
             }) { Text("Clear all game art") }
         }
         if (note != null) Text(note!!, color = Color(0xFF8FD3FF), fontSize = 13.sp)
@@ -145,9 +145,9 @@ fun BoxArtSection(activity: MainActivity) {
 }
 
 /**
- * System artwork: logos scraped from the libretro retrosystem icon pack, and
- * logo, console or controller pictures imported from a folder the user
- * picks. Opt-in only, systems in the user's own library only, and a picture
+ * System artwork: icons scraped from the libretro retrosystem icon pack, and
+ * system logos or icons, console pictures or controller pictures imported
+ * from a folder the user picks. Opt-in only, systems in the user's own library only, and a picture
  * the user picked themselves is never overwritten by a scrape.
  */
 @Composable
@@ -165,12 +165,13 @@ fun SystemArtSection(activity: MainActivity) {
     var note by remember { mutableStateOf<String?>(null) }
 
     Text("Scrape system art", color = TextBright, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-    Text("System logos and icons from the libretro retrosystem pack, only for systems in your " +
-        "library. Pictures you picked yourself are never overwritten.",
+    Text("System icons from the libretro retrosystem pack, only for systems in your library. " +
+        "Each icon shows that system's console and controller; it is not the system's logo " +
+        "wordmark. Pictures you picked yourself are never overwritten.",
         color = TextDim, fontSize = 12.sp)
-    SettingSwitch("System logos", "The system logo slot the themes show", wantLogos, Applies.NOW) { wantLogos = it }
-    SettingSwitch("Replace scraped logos", "Off: systems that already have a logo are skipped. " +
-        "On: scraped or imported logos are fetched fresh. Your own picks are kept either way.",
+    SettingSwitch("System icons", "The system icon the themes show for each system", wantLogos, Applies.NOW) { wantLogos = it }
+    SettingSwitch("Replace scraped icons", "Off: systems that already have an icon are skipped. " +
+        "On: scraped or imported icons are fetched fresh. Your own picks are kept either way.",
         replaceScraped, Applies.NOW) { replaceScraped = it }
 
     val ids = systems
@@ -186,7 +187,7 @@ fun SystemArtSection(activity: MainActivity) {
         }) { Text(if (checking) "Checking your library…" else "Check my library") }
     } else {
         val scrapable = ids.count { com.pockettaco.salsa.SystemArt.supportsLogo(it) }
-        Text("${ids.size} systems in your library. $scrapable have a retrosystem logo" +
+        Text("${ids.size} systems in your library. $scrapable have an icon in the retrosystem pack" +
             (if (scrapable < ids.size) "; the rest keep the plain tile or your own picture." else "."),
             color = TextDim, fontSize = 12.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -198,12 +199,12 @@ fun SystemArtSection(activity: MainActivity) {
                     }
                     note = (if (r.cancelled) "Scrape cancelled. " else "System art scrape finished. ") +
                         "Found ${r.found}, missing ${r.missing}, skipped ${r.skipped}" +
-                        (if (r.unsupported > 0) ", no logo in the pack for ${r.unsupported}" else "") + "."
+                        (if (r.unsupported > 0) ", no icon in the pack for ${r.unsupported}" else "") + "."
                     busy = false
                 }
             }) {
                 Text(progress?.let { (d, t) -> if (busy) "Scraping $d / $t…" else "Scrape again" }
-                    ?: "Scrape $scrapable system logos")
+                    ?: "Scrape $scrapable system icons")
             }
             if (busy) OutlinedButton(onClick = { job?.cancel() }) { Text("Cancel") }
         }
@@ -218,7 +219,8 @@ fun SystemArtSection(activity: MainActivity) {
     Text("Import system art from a folder", color = TextBright, fontWeight = FontWeight.Bold, fontSize = 16.sp)
     Text("For art packs you already have. Pick a folder and a slot; files are matched to systems " +
         "in your library by name (snes.png, Sega - Saturn.png, logo_snes.jpg all work). " +
-        "Console and controller pictures come from your packs, there is no scrape source for them.",
+        "Console pictures and controller pictures come from your packs, there is no scrape " +
+        "source for them.",
         color = TextDim, fontSize = 12.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (slot in listOf(
@@ -229,13 +231,16 @@ fun SystemArtSection(activity: MainActivity) {
             val chosen = importSlot == slot
             OutlinedButton(enabled = !busy, onClick = { importSlot = slot }) {
                 Text((if (chosen) "✓ " else "") + when (slot) {
-                    com.pockettaco.salsa.ArtSlot.SYSTEM_LOGO -> "Logos"
+                    com.pockettaco.salsa.ArtSlot.SYSTEM_LOGO -> "Logos / icons"
                     com.pockettaco.salsa.ArtSlot.CONSOLE -> "Consoles"
                     else -> "Controllers"
                 })
             }
         }
     }
+    Text("The Logos / icons choice fills the system icon slot, the small picture themes show " +
+        "for a system, whether the file is a logo wordmark or an icon.",
+        color = TextDim, fontSize = 12.sp)
     SettingSwitch("Replace existing art", "Off: systems that already have art in this slot are skipped. " +
         "On: imported files replace what is there, including pictures you picked, so only turn " +
         "this on when you mean it. Console imports only ever replace an earlier imported picture.",
