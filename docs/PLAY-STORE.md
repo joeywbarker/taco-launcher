@@ -28,16 +28,25 @@ Settings row / Setup check, explanation first, above the Taco Line.
 
 ## 2. targetSdk, compileSdk, dependencies
 
-Current: compileSdk 35, targetSdk 35, minSdk 29, AGP 8.7.3, Kotlin 2.0.21,
+Current: compileSdk 36, targetSdk 36, minSdk 29, AGP 8.13.2, Kotlin 2.0.21,
 Compose BOM 2024.12.01, billing-ktx 8.0.0, app-update 2.1.0.
+Gradle stays 8.14.3 (setup-gradle in the workflow), JDK 17.
 
-- [code][verify] Play requires targetSdk 36 for new apps and updates from
-  Aug 31, 2026. This is a hard blocker for production submission now.
-  Bump needs AGP 8.9 or newer (8.7.3 does not know API 36), a CI compile,
-  then on-phone testing: edge-to-edge, predictive back, Bluetooth and
-  foreground service behavior, folder picker. Not done blind in this pass
-  because there is no local Android toolchain here; a wrong bump breaks
-  every build. Do it as its own PR, CI green, Joey installs, then merge.
+- [done][verify] targetSdk 36 bump done in its own PR: AGP 8.7.3 to 8.13.2
+  (newest stable 8.13 patch, verified on Google Maven; needs Gradle 8.13
+  minimum and JDK 17, supports API 36.1, so compileSdk 36 is covered).
+  Kotlin and the Compose plugin stay 2.0.21, AGP 8.13 does not require
+  newer. Play requires targetSdk 36 for new apps and updates from
+  Aug 31, 2026, so this clears the hard blocker once CI is green.
+  Code inspected for Android 16 fallout before the bump: the app already
+  calls enableEdgeToEdge and pads for status bar and display cutout in
+  TacoLayout, back goes through OnBackPressedDispatcher (no deprecated
+  onBackPressed override), and there is no edge-to-edge opt-out to lose.
+  Still to verify on the phone after CI: edge-to-edge look, predictive
+  back gesture, Bluetooth and foreground service behavior, folder picker,
+  and the portrait lock being ignored on large screens (Android 16 drops
+  orientation locks for apps targeting 36 on screens 600dp and wider;
+  phones are unaffected).
 - [code] Dependency updates (Compose BOM, activity, lifecycle, core-ktx)
   are about a year behind. Same treatment: one PR, CI, phone test.
   Billing 8.0.0 is current enough for launch.
@@ -213,8 +222,9 @@ Gaps:
 Joey-only: release keystore and secrets, Play Console app creation,
 declarations, data safety, content rating, product creation, tester
 recruitment, privacy URL, screenshots.
-Code: targetSdk 36 plus AGP bump PR, dependency bump PR, remaining lint
-errors from CI report, then lint hard gate.
+Code: dependency bump PR, remaining lint errors from CI report, then
+lint hard gate. (targetSdk 36 plus AGP bump is done, pending CI and
+phone verify.)
 Verify on phone: targetSdk 36 build, Pro purchase on closed track,
 first AAB bundle explorer (16 KB, permissions list).
 Done in Phase 5: permission audit, startup permission asks removed,

@@ -6,12 +6,12 @@ plugins {
 
 android {
     namespace = "com.pockettaco.salsa"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.pockettaco.salsa"
         minSdk = 29
-        targetSdk = 35
+        targetSdk = 36
         // GitHub passes in its build number so every build gets a new version (1.0.<number>).
         // The +300 offset is from the Dec 2026 overhaul merge: the old taco-launcher repo
         // shipped up to v1.0.272 while this code base was at v1.0.37, and Android refuses
