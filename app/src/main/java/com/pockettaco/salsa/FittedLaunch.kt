@@ -60,7 +60,7 @@ fun startFitted(activity: MainActivity, intent: Intent, system: GameSystem? = nu
         activity.startActivity(intent)
         return
     }
-    val screen = activity.windowManager.currentWindowMetrics.bounds
+    val screen = screenBounds(activity)
     val rect = gameWindowRect(activity.settings, screen.width(), screen.height(), system?.let { SCREEN_SHAPES[it.id] })
     val options = ActivityOptions.makeBasic().setLaunchBounds(rect)
     // 5 = "freeform" window mode. The method is hidden, so call it by name.
@@ -82,7 +82,7 @@ fun openSystemScreen(activity: MainActivity, intent: Intent) {
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     val taco = activity.watcher.connected.value && !ScreenMode.full.value
     if (!taco) { runCatching { activity.startActivity(intent) }; return }
-    val screen = activity.windowManager.currentWindowMetrics.bounds
+    val screen = screenBounds(activity)
     val rect = Rect(0, 0, screen.width(), (screen.height() * (1f - activity.settings.coveredFraction)).toInt())
     val options = ActivityOptions.makeBasic().setLaunchBounds(rect)
     runCatching {
@@ -244,4 +244,13 @@ private fun closeLeftoverEmulator(activity: MainActivity, intent: Intent) {
     val am = activity.getSystemService(android.app.ActivityManager::class.java) ?: return
     // Android doesn't tell us whether another app is running, so always ask; it's a no-op if not.
     runCatching { am.killBackgroundProcesses(pkg) }
+}
+
+/** Screen size in pixels. currentWindowMetrics needs Android 11, minSdk is 29. */
+private fun screenBounds(activity: MainActivity): android.graphics.Rect {
+    if (android.os.Build.VERSION.SDK_INT >= 30) {
+        return activity.windowManager.currentWindowMetrics.bounds
+    }
+    val dm = activity.resources.displayMetrics
+    return android.graphics.Rect(0, 0, dm.widthPixels, dm.heightPixels)
 }
