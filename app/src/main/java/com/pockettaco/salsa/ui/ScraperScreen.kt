@@ -299,7 +299,7 @@ fun ScraperSection(activity: MainActivity) {
             }
         }
         Text(
-            "The Logos / icons choice fills the system icon slot, the small picture themes show "
+            "The Logos / icons choice fills the system icon slot, the small picture themes show " +
                 "for a system, whether the file is a logo wordmark or an icon.",
             color = TextDim, fontSize = 12.sp,
         )
