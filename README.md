@@ -115,7 +115,7 @@ attached to a release. To build locally, open the project in Android Studio, or 
 | `Emulators.kt` | Known emulator apps and how to hand each one a game. |
 | `RetroArchPlacement.kt` | The per-launch RetroArch settings (picture position, hotkeys). |
 | `ButtonMapperService.kt` | Hotkeys that work while a game is open. |
-| `Settings.kt` / `ui/SettingsScreen.kt` | Your saved choices and the Settings screen. |
+| `Settings.kt` / `ui/SettingsScreen.kt` + `ui/Settings*.kt` | Your saved choices, and Settings: seven short categories in `SettingsNav.kt`, one file of pages per area. |
 | `ui/GoldHome.kt` / `ui/ThemedHomes.kt` | The Black & Gold home screen and the other themes. |
 | `ui/GameSearch.kt` | Controller-friendly game search. |
 | `AppList.kt` / `ui/AppsDrawer.kt` / `ui/NormalLayout.kt` | The shared apps data layer, the themed apps drawer, and the no-Taco home screen. |
