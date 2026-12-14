@@ -18,7 +18,7 @@ import java.util.zip.ZipOutputStream
  * restore Taco Launcher asks for your games folder again.
  */
 object Backup {
-    private val PREFS = listOf("taco", "taco_custom")
+    private val PREFS = listOf("taco", "taco_custom", "taco_apps")
     private const val MARK = "taco-launcher-backup.json"
 
     fun write(context: Context, uri: Uri): Result<Unit> = runCatching {

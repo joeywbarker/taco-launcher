@@ -4,8 +4,9 @@ A home screen app for Android phones, made for the **GameSir Pocket Taco** clip-
 
 Clip your phone into the Pocket Taco and Taco Launcher switches straight into a console-style
 game menu. Everything fits in the part of the screen the Taco leaves visible, and you can
-pick and play games using only the controller. Take the Taco off and you get an ordinary home
-screen with all your apps.
+pick and play games using only the controller. Take the Taco off and you get a proper home
+screen: clock, search, recent games and apps, category shortcuts and a favorites dock, with
+the full apps drawer one swipe up away.
 
 > **Beta:** so far only tested on a Samsung Galaxy S26 Ultra. Tried it on another phone?
 > [Tell us how it went](../../issues/new/choose), even if everything worked.
@@ -22,8 +23,14 @@ screen with all your apps.
   the Taco covers. Menus, game windows and game pictures all fit above it.
 - **Fully controller-driven.** Use the D-pad to move, A to pick and B to go back. You can teach
   it your buttons and map hotkeys like Exit game or Screenshot.
-- **All your other apps too.** The **Apps** tile lists every app on your phone (browser, music,
-  anything). With the Taco on, each opens in a window above the Taco Line, so you never have to take the Taco off.
+- **All your other apps too, in a real apps drawer.** The **Apps** tile opens a drawer in your
+  theme's colours with real app icons and category chips (Favorites, Emulators, Games, Media,
+  Social, Chat, Tools, System, Other; L and R jump between them). Search with the controller
+  keyboard, switch grid, list and compact views with Select, and sort by name, recently used,
+  most used or recently installed. Hold an app (or press Y on it) to favorite, hide, rename or
+  move it to another category; favorites pin to the top of the drawer and fill the home dock.
+  The same drawer, favorites and categories are shared with the no-Taco home screen.
+  With the Taco on, each app opens in a window above the Taco Line, so you never have to take the Taco off.
   Samsung phones do this out of the box. Most other phones need one switch turned on once
   (Developer options → "Enable freeform windows"); the setup check spots this and takes you there.
 - **Your games, sorted by console.** Pick your games folder once and it sorts GBA, GBC, GB,
@@ -111,6 +118,7 @@ attached to a release. To build locally, open the project in Android Studio, or 
 | `Settings.kt` / `ui/SettingsScreen.kt` | Your saved choices and the Settings screen. |
 | `ui/GoldHome.kt` / `ui/ThemedHomes.kt` | The Black & Gold home screen and the other themes. |
 | `ui/GameSearch.kt` | Controller-friendly game search. |
+| `AppList.kt` / `ui/AppsDrawer.kt` / `ui/NormalLayout.kt` | The shared apps data layer, the themed apps drawer, and the no-Taco home screen. |
 | `AutoOpen.kt` | Opens the launcher again when the Taco connects. |
 | `ProBilling.kt` / `ui/TacoProDialog.kt` | The optional Taco Pro upgrade. |
 | `Backup.kt` | Backup & restore. |

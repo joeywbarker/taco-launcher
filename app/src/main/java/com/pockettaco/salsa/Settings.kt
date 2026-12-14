@@ -469,6 +469,32 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("raAchievements", false)
         set(v) = prefs.edit().putBoolean("raAchievements", v).apply()
 
+    // ---- Apps drawer ----
+
+    /** Drawer arrangement: grid, list or compact. Select cycles it in the drawer too. */
+    var appsView: AppDrawerView
+        get() = AppDrawerView.entries.firstOrNull {
+            it.name == prefs.getString("appsView", null)
+        } ?: AppDrawerView.GRID
+        set(v) = prefs.edit().putString("appsView", v.name).apply()
+
+    /** Drawer sort order. Usage sorts use Taco Launcher's own launch counts. */
+    var appsSort: AppSort
+        get() = AppSort.entries.firstOrNull {
+            it.name == prefs.getString("appsSort", null)
+        } ?: AppSort.NAME
+        set(v) = prefs.edit().putString("appsSort", v.name).apply()
+
+    /** Drawer grid icon size in dp. Bigger icons mean fewer across. */
+    var appsIconSize: Int
+        get() = prefs.getInt("appsIconSize", 56).coerceIn(40, 84)
+        set(v) = prefs.edit().putInt("appsIconSize", v.coerceIn(40, 84)).apply()
+
+    /** Show apps you hid from the drawer (dimmed, so you can unhide them). */
+    var appsShowHidden: Boolean
+        get() = prefs.getBoolean("appsShowHidden", false)
+        set(v) = prefs.edit().putBoolean("appsShowHidden", v).apply()
+
     /** Individual games hidden from game lists, keyed as "systemId|fileKey". */
     var hiddenGames: Set<String>
         get() = prefs.getStringSet("hiddenGames", emptySet())?.toSet() ?: emptySet()

@@ -81,9 +81,8 @@ fun EmulatorChoiceCards(
         "Any app on this phone. It's used for every console that has games.",
         SETTINGS_LOOK, tile = "☰") { showAllApps = !showAllApps }
     if (showAllApps) {
-        val apps by produceState(AppCache.apps, activity) {
-            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AppCache.refresh(activity) }
-        }
+        val apps by AppCache.apps
+        LaunchedEffect(Unit) { AppCache.warmUp(activity); AppCache.refreshInBackground(activity) }
         val known = installed.map { it.pkg }.toSet()
         val list = apps.orEmpty().filter { it.pkg !in known }
         if (apps == null) Text("Loading your apps…", color = grey, style = MaterialTheme.typography.bodySmall,
