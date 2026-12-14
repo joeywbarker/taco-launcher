@@ -121,9 +121,13 @@ Taco Launcher ships no game or system artwork. A library with no art shows a
 plain tile with each system's short name on its colours. Artwork is opt-in:
 Settings, Artwork, "Scrape my library" downloads box art, title screens and
 screenshots from libretro-thumbnails for the games in your own library only,
-each into its own slot. System logos and console and controller pictures are
-images you pick yourself, per system, and slots are never substituted for
-each other.
+each into its own slot. "Scrape system art" in the same place downloads
+system logos from the libretro retrosystem icon pack, again only for systems
+in your library. Console and controller pictures, and any logo you prefer,
+can be imported from a folder of art you already have or picked per system.
+Slots are never substituted for each other, and a picture you picked
+yourself is never overwritten by a scrape or an import unless you explicitly
+choose to replace it.
 
 ## Not affiliated
 

@@ -363,6 +363,8 @@ fun SettingsScreen(
                 SettingsGroup("Artwork") {
                     BoxArtSection(activity)
                     SettingsDivider()
+                    SystemArtSection(activity)
+                    SettingsDivider()
                     GameNamesSection(activity)
                     SettingsDivider()
                     FavoriteButtonSection(activity)
@@ -964,6 +966,133 @@ private fun BoxArtSection(activity: MainActivity) {
         }
         if (note != null) Text(note!!, color = Color(0xFF8FD3FF), fontSize = 13.sp)
     }
+}
+
+
+/**
+ * System artwork: logos scraped from the libretro retrosystem icon pack, and
+ * logo, console or controller pictures imported from a folder the user
+ * picks. Opt-in only, systems in the user's own library only, and a picture
+ * the user picked themselves is never overwritten by a scrape.
+ */
+@Composable
+private fun SystemArtSection(activity: MainActivity) {
+    val scope = rememberCoroutineScope()
+    var systems by remember { mutableStateOf<List<String>?>(null) }
+    var checking by remember { mutableStateOf(false) }
+    var wantLogos by remember { mutableStateOf(true) }
+    var replaceScraped by remember { mutableStateOf(false) }
+    var importSlot by remember { mutableStateOf(com.pockettaco.salsa.ArtSlot.SYSTEM_LOGO) }
+    var replaceImport by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var progress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var note by remember { mutableStateOf<String?>(null) }
+
+    Text("Scrape system art", color = TextBright, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+    Text("System logos and icons from the libretro retrosystem pack, only for systems in your " +
+        "library. Pictures you picked yourself are never overwritten.",
+        color = TextDim, fontSize = 12.sp)
+    SettingSwitch("System logos", "The system logo slot the themes show", wantLogos, Applies.NOW) { wantLogos = it }
+    SettingSwitch("Replace scraped logos", "Off: systems that already have a logo are skipped. " +
+        "On: scraped or imported logos are fetched fresh. Your own picks are kept either way.",
+        replaceScraped, Applies.NOW) { replaceScraped = it }
+
+    val ids = systems
+    if (ids == null) {
+        OutlinedButton(enabled = !checking, onClick = {
+            checking = true
+            scope.launch {
+                systems = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    loadLibrary(activity).filterValues { it.isNotEmpty() }.keys.map { it.id }.sorted()
+                }
+                checking = false
+            }
+        }) { Text(if (checking) "Checking your library…" else "Check my library") }
+    } else {
+        val scrapable = ids.count { com.pockettaco.salsa.SystemArt.supportsLogo(it) }
+        Text("${ids.size} systems in your library. $scrapable have a retrosystem logo" +
+            (if (scrapable < ids.size) "; the rest keep the plain tile or your own picture." else "."),
+            color = TextDim, fontSize = 12.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(enabled = !busy && wantLogos, onClick = {
+                busy = true; note = null; progress = null
+                job = scope.launch {
+                    val r = com.pockettaco.salsa.SystemArt.scrapeLogos(ids, replaceScraped) { d, t ->
+                        progress = d to t
+                    }
+                    note = (if (r.cancelled) "Scrape cancelled. " else "System art scrape finished. ") +
+                        "Found ${r.found}, missing ${r.missing}, skipped ${r.skipped}" +
+                        (if (r.unsupported > 0) ", no logo in the pack for ${r.unsupported}" else "") + "."
+                    busy = false
+                }
+            }) {
+                Text(progress?.let { (d, t) -> if (busy) "Scraping $d / $t…" else "Scrape again" }
+                    ?: "Scrape $scrapable system logos")
+            }
+            if (busy) OutlinedButton(onClick = { job?.cancel() }) { Text("Cancel") }
+        }
+        if (busy) progress?.let { (d, t) ->
+            if (t > 0) LinearProgressIndicator(
+                progress = { (d.toFloat() / t).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            )
+        }
+    }
+
+    Text("Import system art from a folder", color = TextBright, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+    Text("For art packs you already have. Pick a folder and a slot; files are matched to systems " +
+        "in your library by name (snes.png, Sega - Saturn.png, logo_snes.jpg all work). " +
+        "Console and controller pictures come from your packs, there is no scrape source for them.",
+        color = TextDim, fontSize = 12.sp)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (slot in listOf(
+            com.pockettaco.salsa.ArtSlot.SYSTEM_LOGO,
+            com.pockettaco.salsa.ArtSlot.CONSOLE,
+            com.pockettaco.salsa.ArtSlot.CONTROLLER,
+        )) {
+            val chosen = importSlot == slot
+            OutlinedButton(enabled = !busy, onClick = { importSlot = slot }) {
+                Text((if (chosen) "✓ " else "") + when (slot) {
+                    com.pockettaco.salsa.ArtSlot.SYSTEM_LOGO -> "Logos"
+                    com.pockettaco.salsa.ArtSlot.CONSOLE -> "Consoles"
+                    else -> "Controllers"
+                })
+            }
+        }
+    }
+    SettingSwitch("Replace existing art", "Off: systems that already have art in this slot are skipped. " +
+        "On: imported files replace what is there, including pictures you picked, so only turn " +
+        "this on when you mean it. Console imports only ever replace an earlier imported picture.",
+        replaceImport, Applies.NOW) { replaceImport = it }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        val current = systems
+        if (uri != null && current != null) {
+            busy = true; note = null; progress = null
+            val slot = importSlot
+            val replace = replaceImport
+            job = scope.launch {
+                val shorts = current.associateWith { lookFor(it).short }
+                val candidates = com.pockettaco.salsa.SystemArt.candidates(current, shorts)
+                val r = com.pockettaco.salsa.SystemArt.importFolder(
+                    activity, uri, slot, candidates, replace,
+                ) { d, t -> progress = d to t }
+                note = (if (r.cancelled) "Import cancelled. " else "Import finished. ") +
+                    "Matched ${r.matched}" +
+                    (if (r.replaced > 0) " (${r.replaced} replaced)" else "") +
+                    ", skipped ${r.skipped}, no match for ${r.unmatched}."
+                busy = false
+            }
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(enabled = !busy && ids != null, onClick = {
+            runCatching { folderPicker.launchFolderPicker() }
+                .onFailure { note = "Couldn't open the folder browser." }
+        }) { Text(if (ids == null) "Check your library first" else "Pick a folder to import") }
+        if (busy) OutlinedButton(onClick = { job?.cancel() }) { Text("Cancel") }
+    }
+    if (note != null) Text(note!!, color = Color(0xFF8FD3FF), fontSize = 13.sp)
 }
 
 /** Save everything to one file, or put it back (for reinstalling or a new phone). */

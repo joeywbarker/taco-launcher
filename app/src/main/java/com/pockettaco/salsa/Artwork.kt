@@ -102,6 +102,29 @@ object Artwork {
 
     fun hasSystemArt(slot: ArtSlot, systemId: String) = ready && systemFile(slot, systemId).exists()
 
+    /**
+     * Provenance for system art: a sidecar marker means the picture was
+     * scraped or imported, not picked by the user. Scrapes and imports use it
+     * to never overwrite a picture the user chose themselves. No marker means
+     * user-picked (which is also true of art from before markers existed).
+     */
+    fun scrapedMarker(slot: ArtSlot, systemId: String) =
+        File(root, "${slot.folder}/$systemId.scraped")
+
+    fun isScrapedSystemArt(slot: ArtSlot, systemId: String) =
+        ready && scrapedMarker(slot, systemId).exists()
+
+    fun markScrapedSystemArt(slot: ArtSlot, systemId: String, source: String) {
+        if (!ready) return
+        val f = scrapedMarker(slot, systemId)
+        f.parentFile?.mkdirs()
+        runCatching { f.writeText(source) }
+    }
+
+    fun clearScrapedMarker(slot: ArtSlot, systemId: String) {
+        if (ready) scrapedMarker(slot, systemId).delete()
+    }
+
     /** A system slot picture if the user has one on the phone. Never another slot. */
     fun systemImage(slot: ArtSlot, systemId: String): ImageBitmap? {
         if (!ready) return null

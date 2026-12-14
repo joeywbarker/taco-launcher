@@ -136,8 +136,12 @@ fun ConsolePicturesEditor(activity: MainActivity, id: String, onDone: () -> Unit
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(slot.label, color = TextBright, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        Text(if (has) "Your picture" else "None yet, plain tile shows",
-                            color = TextDim, fontSize = 12.sp)
+                        Text(when {
+                                !has -> "None yet, plain tile shows"
+                                com.pockettaco.salsa.Artwork.isScrapedSystemArt(slot, id) ->
+                                    "Scraped or imported picture"
+                                else -> "Your picture"
+                            }, color = TextDim, fontSize = 12.sp)
                     }
                 }
                 GameCard(if (has) "Change ${slot.label.lowercase()}" else "Pick a ${slot.label.lowercase()}",
@@ -146,6 +150,27 @@ fun ConsolePicturesEditor(activity: MainActivity, id: String, onDone: () -> Unit
                         pickingSlot = slot
                         runCatching { slotPicker.launch(arrayOf("image/*")) }
                             .onFailure { note = "Couldn't open the file browser." }
+                    }
+                }
+                if (slot == ArtSlot.SYSTEM_LOGO &&
+                    com.pockettaco.salsa.SystemArt.supportsLogo(id) &&
+                    (!has || com.pockettaco.salsa.Artwork.isScrapedSystemArt(slot, id))) {
+                    GameCard(if (busy) "Scraping logo…" else if (has) "Rescrape logo" else "Scrape logo",
+                        "From the libretro retrosystem pack. A logo you pick yourself is never replaced.",
+                        look, tile = "↓") {
+                        if (!busy) {
+                            busy = true
+                            scope.launch {
+                                val r = com.pockettaco.salsa.SystemArt.scrapeLogos(
+                                    listOf(id), replaceScraped = true) { _, _ -> }
+                                busy = false
+                                note = when {
+                                    r.found > 0 -> "Logo scraped for $name."
+                                    r.skipped > 0 -> "Kept the logo already there."
+                                    else -> "No logo found in the retrosystem pack for $name."
+                                }
+                            }
+                        }
                     }
                 }
                 if (has) GameCard("Remove ${slot.label.lowercase()}", "Back to the plain tile",
@@ -177,7 +202,11 @@ fun ConsolePicturesEditor(activity: MainActivity, id: String, onDone: () -> Unit
                 PictureCard(
                     pic.label,
                     (if (pic.on) "On" else "Off, not shown") + " · ${i + 1} of ${pics.size}" +
-                        if (!pic.builtIn) " · yours" else "",
+                        when {
+                            pic.imported -> " · imported"
+                            !pic.builtIn -> " · yours"
+                            else -> ""
+                        },
                     Custom.picImage(id, pic.key), pic.on, look,
                 ) { selected = pic.key; confirmRemove = false }
             }

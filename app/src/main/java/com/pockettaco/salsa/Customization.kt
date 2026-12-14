@@ -243,13 +243,13 @@ object Custom {
     /** Saves a picture you picked into a system slot (logo or controller). Error text or null. */
     fun setSystemArt(context: Context, slot: ArtSlot, id: String, uri: Uri): String? {
         if (!Artwork.ready) Artwork.init(context)
-        val err = savePicture(context, uri, Artwork.systemFile(slot, id), maxSide = 1024, square = false)
-        if (err == null) { Artwork.changed(); changed() }
+        val err = savePicture(context, uri, Artwork.systemFile(slot, id), maxSide = 1024, square = false, forcePng = true)
+        if (err == null) { Artwork.clearScrapedMarker(slot, id); Artwork.changed(); changed() }
         return err
     }
 
     fun clearSystemArt(slot: ArtSlot, id: String) {
-        if (Artwork.ready) Artwork.systemFile(slot, id).delete()
+        if (Artwork.ready) { Artwork.systemFile(slot, id).delete(); Artwork.clearScrapedMarker(slot, id) }
         Artwork.changed(); changed()
     }
 
@@ -267,9 +267,15 @@ object Custom {
     // off and change their order; the ones that are on take turns on the carousel.
 
     /** One console picture, as shown in the picture settings. */
-    data class ConsolePic(val key: String, val builtIn: Boolean, val on: Boolean, val number: Int) {
-        val label get() = "Your console picture $number"
+    data class ConsolePic(
+        val key: String, val builtIn: Boolean, val on: Boolean, val number: Int,
+        val imported: Boolean = false,
+    ) {
+        val label get() = if (imported) "Imported console picture" else "Your console picture $number"
     }
+
+    /** The one console picture a folder import owns; imports never touch the user's own. */
+    fun importedConsoleFile(id: String) = File(ownDir(id), "imported.png")
 
     const val MAX_OWN_PICTURES = 10
 
@@ -292,7 +298,9 @@ object Custom {
         val saved = savedOrder(id).filter { it in all }
         val keys = saved + all.keys.filter { it !in saved }
         val off = offKeys(id)
-        return keys.map { k -> ConsolePic(k, false, k !in off, all.getValue(k)) }
+        return keys.map { k ->
+            ConsolePic(k, false, k !in off, all.getValue(k), imported = k == "u:imported.png")
+        }
     }
 
     /** The keys of the pictures that are turned on, in order: these take turns on the carousel. */
@@ -544,7 +552,10 @@ const val MAX_PICTURE_BYTES = 30L * 1024 * 1024
  * Copies a picture into the app, shrunk to fit [maxSide] pixels. With [square] it is
  * centre-cropped to a square, like a folder picture. Returns an error to show, or null.
  */
-fun savePicture(context: Context, uri: Uri, out: File, maxSide: Int, square: Boolean): String? {
+fun savePicture(
+    context: Context, uri: Uri, out: File, maxSide: Int, square: Boolean,
+    forcePng: Boolean = false,
+): String? {
     val size = runCatching {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use {
             if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
@@ -574,7 +585,7 @@ fun savePicture(context: Context, uri: Uri, out: File, maxSide: Int, square: Boo
     return runCatching {
         out.parentFile?.mkdirs()
         FileOutputStream(out).use {
-            if (square || seeThrough) result.compress(Bitmap.CompressFormat.PNG, 100, it)
+            if (square || seeThrough || forcePng) result.compress(Bitmap.CompressFormat.PNG, 100, it)
             else result.compress(Bitmap.CompressFormat.JPEG, 90, it)
         }
         null
