@@ -126,16 +126,23 @@ attached to a release. To build locally, open the project in Android Studio, or 
 ## Artwork
 
 Taco Launcher ships no game or system artwork. A library with no art shows a
-plain tile with each system's short name on its colours. Artwork is opt-in:
-Settings, Artwork, "Scrape my library" downloads box art, title screens and
-screenshots from libretro-thumbnails for the games in your own library only,
-each into its own slot. "Scrape system art" in the same place downloads
-system logos from the libretro retrosystem icon pack, again only for systems
-in your library. Console and controller pictures, and any logo you prefer,
-can be imported from a folder of art you already have or picked per system.
-Slots are never substituted for each other, and a picture you picked
-yourself is never overwritten by a scrape or an import unless you explicitly
-choose to replace it.
+plain tile with each system's short name on its colours. Artwork is opt-in,
+from the Scraper page in Settings, Batocera style. "Scrape all consoles"
+runs system logos, then box art, title screens and screenshots for your
+whole library in one go, with overall progress, cancel, and a report per
+kind. Each kind can also be scraped on its own, and the page shows coverage
+counts (have / total) so what is missing is plain before anything
+downloads. Box art, title screens and screenshots come from
+libretro-thumbnails for the games in your own library only, each into its
+own slot; system logos come from the libretro retrosystem icon pack, again
+only for systems in your library. Options replace art the scraper itself
+downloaded and retry pictures that were missing (missing pictures are
+otherwise remembered for 30 days). Console and controller pictures, and any
+logo you prefer, can be imported from a folder of art you already have,
+from the same Scraper page, or picked per system. Slots are never
+substituted for each other, and a picture you picked yourself is never
+overwritten by a scrape, or by an import unless you explicitly choose to
+replace it.
 
 ## Not affiliated
 

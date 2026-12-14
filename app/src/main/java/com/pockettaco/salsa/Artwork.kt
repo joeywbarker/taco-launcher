@@ -96,6 +96,29 @@ object Artwork {
     fun missFile(slot: ArtSlot, game: Game) =
         File(root, "${slot.folder}/${game.system.id}/${gameKey(game)}.none")
 
+    /**
+     * Provenance for game art, same idea as system art: a marker means the
+     * picture was scraped, not picked by the user, so "replace scraped art"
+     * can refetch it without ever touching a cover the user chose. Pictures
+     * from before markers existed have none and count as user-picked.
+     */
+    fun gameScrapedMarker(slot: ArtSlot, game: Game) =
+        File(root, "${slot.folder}/${game.system.id}/${gameKey(game)}.scraped")
+
+    fun isScrapedGameArt(slot: ArtSlot, game: Game) =
+        ready && gameScrapedMarker(slot, game).exists()
+
+    fun markScrapedGameArt(slot: ArtSlot, game: Game) {
+        if (!ready) return
+        val f = gameScrapedMarker(slot, game)
+        f.parentFile?.mkdirs()
+        runCatching { f.writeText("scraped") }
+    }
+
+    fun clearGameScrapedMarker(slot: ArtSlot, game: Game) {
+        if (ready) gameScrapedMarker(slot, game).delete()
+    }
+
     /** The stored picture for a game slot, whichever encoding it was saved in. */
     fun existingGameFile(slot: ArtSlot, game: Game): File? =
         gamePngFile(slot, game).takeIf { it.exists() } ?: gameFile(slot, game).takeIf { it.exists() }

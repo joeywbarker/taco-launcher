@@ -62,6 +62,8 @@ private val SETTINGS_PAGES = listOf(
         "How Taco Launcher looks, what it opens on, and how it responds to touch", "🎨"),
     SettingsPage("games", "Games & Emulators",
         "Your games folder, which emulator runs each system, and RetroArch options", "🎮"),
+    SettingsPage("scraper", "Scraper",
+        "Scrape artwork for all your consoles in one go: system logos, box art, title screens and screenshots", "🔍"),
     SettingsPage("help", "Setup & Backup",
         "Run setup again, check what's missing, and back up your settings", "✓"),
 )
@@ -126,7 +128,7 @@ private val SETTINGS_SEARCH = listOf(
     SettingsSearchEntry("Tactile haptic feedback", "Gentle vibration ticks when navigating and selecting items.", "app", "Sound & Haptics"),
     SettingsSearchEntry("Use screenshot when cover is missing", "Falls back to a gameplay screenshot if no box cover exists.", "app", "Game Lists & Box Art"),
     SettingsSearchEntry("Fill grid tiles with cover art", "Crops game covers to fill square grid tiles edge-to-edge.", "app", "Game Lists & Box Art"),
-    SettingsSearchEntry("Download missing box art", "Scrapes missing cover art across your entire game library.", "app", "Game Lists & Box Art"),
+    SettingsSearchEntry("Download missing box art", "Scrapes missing cover art across your entire game library.", "scraper", "Scraper"),
     // Games & Emulators
     SettingsSearchEntry("Games folder", "The main folder Taco Launcher looks in for your games. Look for new games.", "games", "Game Library & Systems"),
     SettingsSearchEntry("Show hidden games again", "Restores any individual games you hid from lists.", "games", "Game Library & Systems"),
@@ -147,6 +149,12 @@ private val SETTINGS_SEARCH = listOf(
     SettingsSearchEntry("RetroAchievements", "Turns on RetroAchievements in RetroArch for trophies while you play.", "retroarch", "RetroArch Integration"),
     SettingsSearchEntry("Save state and shader hotkeys", "Quick-save, quick-load and flip through picture filters in RetroArch.", "retroarch", "RetroArch Integration"),
     SettingsSearchEntry("Reset RetroArch options to defaults", "Puts all Taco Launcher RetroArch overrides back to defaults.", "retroarch", "RetroArch Integration"),
+    // Scraper
+    SettingsSearchEntry("Scraper", "Scrape artwork for all your consoles: system logos, box art, title screens and screenshots, with coverage counts.", "scraper", "Scraper"),
+    SettingsSearchEntry("Scrape all consoles", "One run scrapes system logos, then box art, title screens and screenshots for your whole library.", "scraper", "Scraper"),
+    SettingsSearchEntry("Scrape system logos", "Downloads system logos and icons from the libretro retrosystem pack, only for systems in your library.", "scraper", "Scraper"),
+    SettingsSearchEntry("Import system art from a folder", "Import logo, console or controller pictures from an art pack folder you already have.", "scraper", "Scraper"),
+    SettingsSearchEntry("Replace scraped art / Retry missing", "Refetch art the scraper downloaded, or retry pictures that were missing. Your own picks are never overwritten.", "scraper", "Scraper"),
     // Setup & Backup
     SettingsSearchEntry("Run the setup again", "Walks you through buttons, the Taco Line, your games folder and the RetroArch check.", "help", "Setup & Backup"),
     SettingsSearchEntry("My controls & hotkeys", "A quick cheat-sheet of all your current menu and in-game shortcuts.", "help", "Setup & Backup"),
@@ -366,6 +374,10 @@ fun SettingsScreen(
                     AppsDrawerSection(activity)
                 }
                 SettingsGroup("Artwork") {
+                    GameCard("Scraper", "Scrape all consoles in one go: system logos, box art, title screens " +
+                        "and screenshots, with coverage counts for each.", SETTINGS_LOOK, tile = "🔍",
+                        subtitleLines = 2) { page = "scraper" }
+                    SettingsDivider()
                     BoxArtSection(activity)
                     SettingsDivider()
                     SystemArtSection(activity)
@@ -539,6 +551,14 @@ fun SettingsScreen(
             }
             }
             "retroarch" -> RetroArchGamesSection(activity, onAdjustPicture) { page = "handhelds" }
+
+            // ---- Scraper ----
+            "scraper" -> {
+                SettingsGroup("Scraper",
+                    "One place for every artwork scrape, like Batocera. Nothing downloads until you press scrape.") {
+                    ScraperSection(activity)
+                }
+            }
             "handhelds" -> HandheldScreensSection(activity)
 
             // ---- Setup & Backup ----
