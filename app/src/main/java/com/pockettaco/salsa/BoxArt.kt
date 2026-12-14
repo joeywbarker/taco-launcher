@@ -112,11 +112,24 @@ object BoxArt {
      * action (scrape, or refresh this game). Already having the picture, or a
      * miss younger than 30 days, counts as skipped.
      */
-    suspend fun fetchSlot(game: Game, slot: ArtSlot): ScrapeOutcome = withContext(Dispatchers.IO) {
+    suspend fun fetchSlot(
+        game: Game,
+        slot: ArtSlot,
+        replaceScraped: Boolean = false,
+    ): ScrapeOutcome = withContext(Dispatchers.IO) {
         val folder = slot.libretroFolder ?: return@withContext ScrapeOutcome.UNSUPPORTED
         val system = game.system.id
         val collection = COLLECTION[system] ?: return@withContext ScrapeOutcome.UNSUPPORTED
-        if (Artwork.existingGameFile(slot, game) != null) return@withContext ScrapeOutcome.SKIPPED
+        if (Artwork.existingGameFile(slot, game) != null) {
+            // Replace only art the scraper itself put there. A cover the
+            // user picked has no marker and is never overwritten.
+            if (!replaceScraped || !Artwork.isScrapedGameArt(slot, game)) {
+                return@withContext ScrapeOutcome.SKIPPED
+            }
+            Artwork.gameFile(slot, game).delete()
+            Artwork.gamePngFile(slot, game).delete()
+            Artwork.clearGameScrapedMarker(slot, game)
+        }
         if (Artwork.isFreshMiss(slot, game)) return@withContext ScrapeOutcome.SKIPPED
         val busyKey = "${slot.folder}/${game.system.id}/${Artwork.gameKey(game)}"
         if (!busy.add(busyKey)) return@withContext ScrapeOutcome.SKIPPED
@@ -172,6 +185,7 @@ object BoxArt {
             else small.compress(Bitmap.CompressFormat.JPEG, 88, it)
         }
         Artwork.forget(out)
+        Artwork.markScrapedGameArt(slot, game)
     }
 
     /** Clears one game's saved picture (or miss marker) in one slot so it can be fetched fresh. */
@@ -180,6 +194,7 @@ object BoxArt {
         Artwork.gameFile(slot, game).delete()
         Artwork.gamePngFile(slot, game).delete()
         Artwork.missFile(slot, game).delete()
+        Artwork.clearGameScrapedMarker(slot, game)
         Artwork.changed()
     }
 
@@ -191,6 +206,7 @@ object BoxArt {
         if (err == null) {
             Artwork.gameFile(ArtSlot.BOXART, game).delete()
             Artwork.missFile(ArtSlot.BOXART, game).delete()
+            Artwork.clearGameScrapedMarker(ArtSlot.BOXART, game)
             withContext(Dispatchers.Main) { Artwork.changed() }
         }
         err
@@ -204,6 +220,7 @@ object BoxArt {
     suspend fun scrapeLibrary(
         games: List<Game>,
         slots: Set<ArtSlot>,
+        replaceScraped: Boolean = false,
         onProgress: (done: Int, total: Int) -> Unit,
     ): ScrapeReport = withContext(Dispatchers.IO) {
         val wanted = slots.filter { it.libretroFolder != null }
@@ -215,7 +232,7 @@ object BoxArt {
             for (game in games) {
                 for (slot in wanted) {
                     currentCoroutineContext().ensureActive()
-                    report += fetchSlot(game, slot)
+                    report += fetchSlot(game, slot, replaceScraped)
                     done++
                     withContext(Dispatchers.Main) { onProgress(done, total) }
                 }
