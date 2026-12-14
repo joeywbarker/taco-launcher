@@ -45,7 +45,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * The Scraper menu, Batocera style: one place to scrape artwork for every
- * console in the library. "Scrape all consoles" runs system logos, then
+ * console in the library. "Scrape all consoles" runs system icons, then
  * box art, title screens and screenshots, in that order. Each kind can
  * also be scraped on its own, with coverage counts so what is missing is
  * plain before anything downloads.
@@ -184,7 +184,8 @@ fun ScraperSection(activity: MainActivity) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             "Artwork for every console in your library, scraped only when you ask. " +
-                "System logos come from the libretro retrosystem pack; box art, title screens " +
+                "System icons come from the libretro retrosystem pack (each shows the console " +
+                "and controller, not the system's logo wordmark); box art, title screens " +
                 "and screenshots from libretro-thumbnails. Pictures you picked yourself are " +
                 "never overwritten.",
             color = TextDim, fontSize = 12.sp,
@@ -198,7 +199,7 @@ fun ScraperSection(activity: MainActivity) {
                 gameList == null -> "Checking your library..."
                 busy -> "Scraping now. Cancel below stops it cleanly."
                 else -> "${systems.size} systems, ${gameList.size} games. " +
-                    "Logos, box art, title screens and screenshots in one run" +
+                    "System icons, box art, title screens and screenshots in one run" +
                     if (missingTotal > 0) ", $missingTotal pictures missing." else ", nothing missing."
             },
             SETTINGS_LOOK, tile = "▶", highlight = true, subtitleLines = 2,
@@ -237,7 +238,7 @@ fun ScraperSection(activity: MainActivity) {
             val cov = coverage[stage]
             val extra = if (stage == ScrapeStage.LOGOS && systems.isNotEmpty()) {
                 val scrapable = systems.count { SystemArt.supportsLogo(it) }
-                if (scrapable < systems.size) " $scrapable of ${systems.size} systems have a logo in the pack." else ""
+                if (scrapable < systems.size) " $scrapable of ${systems.size} systems have an icon in the pack." else ""
             } else ""
             GameCard(
                 stage.label,
@@ -282,7 +283,7 @@ fun ScraperSection(activity: MainActivity) {
         Text(
             "For art packs you already have. Pick a folder and a slot; files are matched to " +
                 "systems in your library by name (snes.png, Sega - Saturn.png, logo_snes.jpg all work). " +
-                "Console and controller pictures come from your packs, there is no scrape source for them.",
+                "Console pictures and controller pictures come from your packs, there is no scrape source for them.",
             color = TextDim, fontSize = 12.sp,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -290,13 +291,18 @@ fun ScraperSection(activity: MainActivity) {
                 val chosen = importSlot == slot
                 OutlinedButton(enabled = !busy, onClick = { importSlot = slot }) {
                     Text((if (chosen) "✓ " else "") + when (slot) {
-                        ArtSlot.SYSTEM_LOGO -> "Logos"
+                        ArtSlot.SYSTEM_LOGO -> "Logos / icons"
                         ArtSlot.CONSOLE -> "Consoles"
                         else -> "Controllers"
                     })
                 }
             }
         }
+        Text(
+            "The Logos / icons choice fills the system icon slot, the small picture themes show "
+                "for a system, whether the file is a logo wordmark or an icon.",
+            color = TextDim, fontSize = 12.sp,
+        )
         SettingSwitch(
             "Replace existing art on import",
             "Off: systems that already have art in this slot are skipped. On: imported files " +

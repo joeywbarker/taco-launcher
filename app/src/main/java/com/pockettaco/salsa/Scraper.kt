@@ -9,13 +9,13 @@ package com.pockettaco.salsa
 
 /** One stage of a scrape, in the order "Scrape all consoles" runs them. */
 enum class ScrapeStage(val label: String, val slot: ArtSlot?) {
-    LOGOS("System logos", ArtSlot.SYSTEM_LOGO),
+    LOGOS("System icons", ArtSlot.SYSTEM_LOGO),
     BOXART("Box art", ArtSlot.BOXART),
     TITLE("Title screens", ArtSlot.TITLE),
     SNAP("Screenshots", ArtSlot.SNAP),
 }
 
-/** How much work one stage is: systems for logos, games for each game slot. */
+/** How much work one stage is: systems for icons, games for each game slot. */
 data class ScrapeStagePlan(val stage: ScrapeStage, val total: Int)
 
 /** The full "Scrape all consoles" plan for a library of this size. */

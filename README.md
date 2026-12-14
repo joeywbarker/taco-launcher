@@ -128,18 +128,22 @@ attached to a release. To build locally, open the project in Android Studio, or 
 Taco Launcher ships no game or system artwork. A library with no art shows a
 plain tile with each system's short name on its colours. Artwork is opt-in,
 from the Scraper page in Settings, Batocera style. "Scrape all consoles"
-runs system logos, then box art, title screens and screenshots for your
+runs system icons, then box art, title screens and screenshots for your
 whole library in one go, with overall progress, cancel, and a report per
 kind. Each kind can also be scraped on its own, and the page shows coverage
 counts (have / total) so what is missing is plain before anything
 downloads. Box art, title screens and screenshots come from
 libretro-thumbnails for the games in your own library only, each into its
-own slot; system logos come from the libretro retrosystem icon pack, again
-only for systems in your library. Options replace art the scraper itself
+own slot; system icons come from the libretro retrosystem icon pack, again
+only for systems in your library. A system icon is the small picture themes
+show for a system: each retrosystem icon shows that system's console and
+controller, and is not the system's logo wordmark. Options replace art the scraper itself
 downloaded and retry pictures that were missing (missing pictures are
-otherwise remembered for 30 days). Console and controller pictures, and any
-logo you prefer, can be imported from a folder of art you already have,
-from the same Scraper page, or picked per system. Slots are never
+otherwise remembered for 30 days). Console pictures (the console hardware
+itself) and controller pictures (the controller only), and a system logo or
+icon you prefer, can be imported from a folder of art you already have,
+from the same Scraper page, or picked per system. Imported logos and icons
+go into the one system icon slot. Slots are never
 substituted for each other, and a picture you picked yourself is never
 overwritten by a scrape, or by an import unless you explicitly choose to
 replace it.

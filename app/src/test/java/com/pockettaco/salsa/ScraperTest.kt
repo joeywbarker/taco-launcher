@@ -7,7 +7,7 @@ import org.junit.Test
 /** Scraper menu planning: stage order, overall progress, coverage, report lines. */
 class ScraperTest {
 
-    @Test fun scrapeAllRunsLogosThenGameSlotsInOrder() {
+    @Test fun scrapeAllRunsIconsThenGameSlotsInOrder() {
         val plan = scrapeAllPlan(systemCount = 12, gameCount = 300)
         assertEquals(
             listOf(ScrapeStage.LOGOS, ScrapeStage.BOXART, ScrapeStage.TITLE, ScrapeStage.SNAP),
@@ -16,6 +16,16 @@ class ScraperTest {
         assertEquals(listOf(12, 300, 300, 300), plan.map { it.total })
         assertEquals(ArtSlot.SYSTEM_LOGO, ScrapeStage.LOGOS.slot)
         assertEquals(ArtSlot.SNAP, ScrapeStage.SNAP.slot)
+    }
+
+    @Test fun stageAndSlotLabelsUseTheStrictVocabulary() {
+        assertEquals("System icons", ScrapeStage.LOGOS.label)
+        assertEquals("System icon", ArtSlot.SYSTEM_LOGO.label)
+        assertEquals("Console picture", ArtSlot.CONSOLE.label)
+        assertEquals("Controller picture", ArtSlot.CONTROLLER.label)
+        assertEquals("Box art", ArtSlot.BOXART.label)
+        assertEquals("Title screen", ArtSlot.TITLE.label)
+        assertEquals("Screenshot", ArtSlot.SNAP.label)
     }
 
     @Test fun scrapeAllPlanClampsNegativeCounts() {
@@ -53,9 +63,9 @@ class ScraperTest {
         val line = scrapeReportLine("Box art", ScrapeReport(found = 5, missing = 2, skipped = 3))
         assertEquals("Box art: found 5, missing 2, skipped 3.", line)
         val withUnsupported = scrapeReportLine(
-            "System logos",
+            "System icons",
             ScrapeReport(found = 1, missing = 0, skipped = 2, unsupported = 1, cancelled = true),
         )
-        assertEquals("System logos: found 1, missing 0, skipped 2, no source for 1 (cancelled).", withUnsupported)
+        assertEquals("System icons: found 1, missing 0, skipped 2, no source for 1 (cancelled).", withUnsupported)
     }
 }

@@ -24,8 +24,9 @@ data class ImportReport(
 )
 
 /**
- * System artwork: logos scraped from the libretro retrosystem icon pack, and
- * logo, console or controller pictures imported from a folder the user picks
+ * System artwork: icons scraped from the libretro retrosystem icon pack, and
+ * system logos or icons, console pictures or controller pictures imported
+ * from a folder the user picks
  * (for art packs they already have).
  *
  * Same rules as game art: opt-in only, only systems in the user's own
@@ -106,7 +107,7 @@ object SystemArt {
     fun supportsLogo(systemId: String) = retrosystemNames(systemId).isNotEmpty()
 
     /**
-     * Scrapes system logos for exactly the systems given (the user's own
+     * Scrapes system icons for exactly the systems given (the user's own
      * library). Existing art is skipped, unless [replaceScraped] is on and
      * the existing picture is itself scraped or imported. A picture the user
      * picked is never overwritten. Cancelling stops between systems.

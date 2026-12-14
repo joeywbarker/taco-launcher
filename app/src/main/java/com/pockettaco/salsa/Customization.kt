@@ -235,12 +235,12 @@ object Custom {
 
     /**
      * The picture for the small icons (Small view, list, side bar): the
-     * SYSTEM_LOGO slot only. When you have not picked a logo the view shows
+     * SYSTEM_LOGO slot only. When you have not picked an icon the view shows
      * its plain text tile; a console or controller picture is never used here.
      */
     fun smallIcon(id: String): ImageBitmap? = logo(id)
 
-    /** Saves a picture you picked into a system slot (logo or controller). Error text or null. */
+    /** Saves a picture you picked into a system slot (icon or controller). Error text or null. */
     fun setSystemArt(context: Context, slot: ArtSlot, id: String, uri: Uri): String? {
         if (!Artwork.ready) Artwork.init(context)
         val err = savePicture(context, uri, Artwork.systemFile(slot, id), maxSide = 1024, square = false, forcePng = true)

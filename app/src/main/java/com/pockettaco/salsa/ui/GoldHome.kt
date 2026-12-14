@@ -210,7 +210,7 @@ fun GoldHome(
     // ---- Choices from Quick settings and Themes ----
     val optStart = Custom.homeOpt("start")          // 0 Quick Start, 1 last console used
     val optGameSort = Custom.homeOpt("gsort")
-    val optPics = Custom.homeOpt("pics")            // 0 console photo, 1 logo
+    val optPics = Custom.homeOpt("pics")            // 0 console picture, 1 system icon
     val optArt = Custom.homeOpt("art")              // 0 box art, 1 text only
     val showNames = Custom.homeOpt("names") == 0
     val showCounts = Custom.homeOpt("counts") == 0
@@ -364,7 +364,7 @@ fun GoldHome(
         PanelItem("Theme", "Each theme has its own home screen",
             Theme.entries.map { it.label }, { Custom.theme.ordinal }) { Custom.theme = Theme.entries[it] },
         PanelItem("Cursor color", null, listOf("Yellow", "Gold", "White"), { Custom.homeOpt("cursor") }) { Custom.setHomeOpt("cursor", it) },
-        PanelItem("Console pictures", null, listOf("Console photo", "Logo"), { Custom.homeOpt("pics") }) { Custom.setHomeOpt("pics", it) },
+        PanelItem("Home screen picture", null, listOf("Console picture", "System icon"), { Custom.homeOpt("pics") }) { Custom.setHomeOpt("pics", it) },
         PanelItem("Game pictures", "Box art, or just the names", listOf("Box art", "Text only"), { Custom.homeOpt("art") }) { Custom.setHomeOpt("art", it) },
         showHide("Console names", "names"),
         showHide("Game counts", "counts"),

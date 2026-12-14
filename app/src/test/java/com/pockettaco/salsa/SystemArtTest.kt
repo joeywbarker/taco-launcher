@@ -5,11 +5,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** System logo mapping and folder-import filename matching. */
+/** System icon mapping and folder-import filename matching. */
 class SystemArtTest {
 
     @Test
-    fun everySystemExceptSwitch2HasARetrosystemLogo() {
+    fun everySystemExceptSwitch2HasARetrosystemIcon() {
         assertEquals(49, SYSTEMS.size)
         for (system in SYSTEMS) {
             val names = SystemArt.retrosystemNames(system.id)
