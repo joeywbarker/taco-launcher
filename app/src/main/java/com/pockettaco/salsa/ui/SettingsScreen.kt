@@ -104,6 +104,7 @@ private val SETTINGS_SEARCH = listOf(
     SettingsSearchEntry("Touch controls", "Tap and swipe through Taco Launcher's menus.", "app", "Touch"),
     SettingsSearchEntry("Touch gestures", "Swipe between consoles, hold for a menu, and hold and drag to move consoles.", "app", "Touch"),
     SettingsSearchEntry("Close and Cancel buttons in menus", "Adds on-screen Close and Cancel buttons to Taco Launcher's pop-up menus.", "app", "Touch"),
+    SettingsSearchEntry("Apps drawer", "Categories, favorites, search, grid list or compact view, sorting, icon size and hidden apps for the Apps screen and the no-Taco home dock.", "app", "Apps Drawer"),
     SettingsSearchEntry("Theme", "Black & Gold, Neon Arcade, Video Store, Saturday Comics or Classic: the colours, background and home screen layouts.", "app", "Themes"),
     SettingsSearchEntry("View", "The three views inside the chosen theme. Select cycles them on the home screen.", "app", "Home Screen & Consoles"),
     SettingsSearchEntry("Icon grid", "How many console icons fit across and down in the Classic icon grid view.", "app", "Home Screen & Consoles"),
@@ -359,6 +360,10 @@ fun SettingsScreen(
                         "Slideshow off · logos, controllers, console pictures"
                     }
                     GameCard("Artwork for each console", picSummary, SETTINGS_LOOK, tile = "🖼", subtitleLines = 2) { page = "pictures" }
+                }
+                SettingsGroup("Apps Drawer",
+                    "The Apps screen in Taco mode and the home screen without the Taco share one drawer: categories, favorites, search and sorting.") {
+                    AppsDrawerSection(activity)
                 }
                 SettingsGroup("Artwork") {
                     BoxArtSection(activity)
@@ -1525,7 +1530,14 @@ private fun SystemsSection(activity: MainActivity, onRescan: () -> Unit) {
     var openFor by remember { mutableStateOf<String?>(null) }  // system whose app list is open
     var showAllApps by remember { mutableStateOf(false) }
     var folderFor by remember { mutableStateOf<String?>(null) }
-    val allApps = remember(showAllApps) { if (showAllApps) com.pockettaco.salsa.loadApps(activity) else emptyList() }
+    val cachedApps by com.pockettaco.salsa.AppCache.apps
+    LaunchedEffect(showAllApps) {
+        if (showAllApps) {
+            com.pockettaco.salsa.AppCache.warmUp(activity)
+            com.pockettaco.salsa.AppCache.refreshInBackground(activity)
+        }
+    }
+    val allApps = if (showAllApps) cachedApps.orEmpty() else emptyList()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         val id = folderFor
         if (uri != null && id != null) {
@@ -1582,6 +1594,53 @@ private fun SystemsSection(activity: MainActivity, onRescan: () -> Unit) {
             }
         }
     }
+}
+
+
+/** Apps drawer choices: view, sort, grid icon size and hidden apps. */
+@Composable
+private fun AppsDrawerSection(activity: MainActivity) {
+    var view by remember { mutableStateOf(activity.settings.appsView) }
+    var sort by remember { mutableStateOf(activity.settings.appsSort) }
+    var iconSize by remember { mutableIntStateOf(activity.settings.appsIconSize) }
+    var showHidden by remember { mutableStateOf(activity.settings.appsShowHidden) }
+
+    Text("Drawer view", color = Color.White)
+    Text("Grid, list or compact. Select cycles the same three inside the drawer.",
+        color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.pockettaco.salsa.AppDrawerView.entries.forEach { v ->
+            OutlinedButton(onClick = { view = v; activity.settings.appsView = v }) {
+                Text((if (view == v) "✓ " else "") + v.label,
+                    color = if (view == v) Color(0xFFFFD25A) else Color.White)
+            }
+        }
+    }
+    Text("Sort apps by", color = Color.White)
+    Text("Recently used and most used count only launches from Taco Launcher, no usage permission needed.",
+        color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.pockettaco.salsa.AppSort.entries.forEach { v ->
+            OutlinedButton(onClick = { sort = v; activity.settings.appsSort = v }) {
+                Text((if (sort == v) "✓ " else "") + v.label,
+                    color = if (sort == v) Color(0xFFFFD25A) else Color.White)
+            }
+        }
+    }
+    Text("Grid icon size: $iconSize", color = Color.White)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = {
+            iconSize = (iconSize - 6).coerceIn(40, 84); activity.settings.appsIconSize = iconSize
+        }) { Text("Smaller") }
+        OutlinedButton(onClick = {
+            iconSize = (iconSize + 6).coerceIn(40, 84); activity.settings.appsIconSize = iconSize
+        }) { Text("Bigger") }
+    }
+    SettingSwitch("Show hidden apps",
+        "Apps you hid stay out of the drawer and dock. Turn this on to see them dimmed and unhide them from their menu.",
+        showHidden) { showHidden = it; activity.settings.appsShowHidden = it }
+    Text("Hold an app in the drawer (or press Y on it) to favorite, hide, rename or move it to another category. Favorites pin to the top of the drawer and fill the home dock.",
+        color = Color(0xFFAAAAAA), style = MaterialTheme.typography.bodySmall)
 }
 
 /** How game names look: tidy title by default, with switches to add details back. */

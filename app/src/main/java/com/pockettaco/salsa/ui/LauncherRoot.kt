@@ -143,7 +143,7 @@ fun LauncherRoot(activity: MainActivity) {
                             onRescan = { rescanKey++ },
                         )
                     }
-                    else -> NormalLayout(activity, onOpenSettings = { showSettings = true })
+                    else -> NormalLayout(activity, library, onOpenSettings = { showSettings = true })
                 }
             }
             // Over Settings, so Back returns to the same Settings page. Back undoes the change.

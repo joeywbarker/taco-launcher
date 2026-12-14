@@ -2,8 +2,6 @@ package com.pockettaco.salsa.ui
 
 import android.content.Intent
 import android.widget.Toast
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.core.graphics.drawable.toBitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -239,8 +237,9 @@ fun GameBrowser(
                         onPlay = play, onRandom = playRandom, onHiddenChanged = { hiddenTick++ }) {
                         screen = Screen.Home
                     }
-                    Screen.Apps -> EmulatorList(activity, emulators,
-                        onGetMore = { screen = Screen.GetEmulators }) { screen = Screen.Home }
+                    Screen.Apps -> AppsDrawer(activity, emulators, tacoMode = !ScreenMode.full.value,
+                        onGetMoreEmulators = { screen = Screen.GetEmulators },
+                        onBack = { screen = Screen.Home })
                     Screen.GetEmulators -> GetEmulatorsList(activity, emulators) { screen = Screen.Home }
                     is Screen.Search -> {
                         var searchMenuFor by remember { mutableStateOf<Game?>(null) }
@@ -291,14 +290,18 @@ private fun browserHints(activity: MainActivity, screen: Screen): List<Hint> {
     } else {
         val lists = screen is Screen.Games || screen == Screen.Favorites || screen == Screen.Recent
         val fav = activity.settings.favoriteButton?.takeIf { it != TacoButton.A && it != TacoButton.B }
+        val apps = screen == Screen.Apps
         if (touch) listOfNotNull(
             if (lists) Hint("", "👆 Tap to play" + if (hold) " · hold for menu" else "") else null,
+            if (apps) Hint("", "👆 Tap to open" + if (hold) " · hold for menu" else "") else null,
             back,
-            if (screen is Screen.Games) Hint("◫", "Select: view", TacoButton.SELECT) else null,
+            if (screen is Screen.Games || apps) Hint("◫", "Select: view", TacoButton.SELECT) else null,
         ) else listOfNotNull(
             Hint("A", if (lists) "Play" else "Open", TacoButton.A),
             back,
-            if (lists && fav != null) Hint(fav.label, "Favorite", fav) else null,
+            if ((lists || apps) && fav != null) Hint(fav.label, if (apps) "App menu" else "Favorite", fav) else null,
+            if (apps) Hint("L/R", "Category", TacoButton.R) else null,
+            if (screen is Screen.Games || apps) Hint("◫", "Select: view", TacoButton.SELECT) else null,
             if (lists) Hint("≡", "Start: menu", TacoButton.START) else null,
         )
     }
@@ -907,7 +910,7 @@ fun playGameNow(activity: MainActivity, game: Game) {
         emulatorChoices(activity, game.system, installed), game)
 }
 
-private fun launchGame(activity: MainActivity, system: GameSystem, emu: Emulator?, choices: List<Emulator>, game: Game) {
+fun launchGame(activity: MainActivity, system: GameSystem, emu: Emulator?, choices: List<Emulator>, game: Game) {
     // Hotkeys (Select + Start, Select + B...) need the button helper switched on in Android's
     // Accessibility settings. Android can switch it off by itself, so say so once.
     if (!warnedHotkeysOff && !isMapperOn(activity)) {
@@ -1073,70 +1076,6 @@ private fun RetroArchSetupPrompt(
                 item { GameCard("Play anyway", "Ask again next time", SETTINGS_LOOK, tile = "▶", onClick = onPlay) }
                 item { GameCard("Already set up, don't ask again", null, SETTINGS_LOOK, tile = "✓", onClick = onDone) }
                 if (TouchControls.closeItems.value) item { GameCard("Cancel", null, SETTINGS_LOOK, tile = "✕", onClick = onCancel) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun EmulatorList(activity: MainActivity, emulators: List<Emulator>, onGetMore: () -> Unit, onBack: () -> Unit) {
-    val first = remember { FocusRequester() }
-    LaunchedEffect(FocusKick.count.intValue) { runCatching { first.requestFocus() } }
-    // Every other app on the phone (browser, music, settings...), after the emulators.
-    val emuPkgs = remember(emulators) { emulators.map { it.pkg }.toSet() }
-    // Read in the background: with lots of apps this takes seconds and used to freeze the screen.
-    val allApps by produceState(com.pockettaco.salsa.AppCache.apps, activity) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { com.pockettaco.salsa.AppCache.refresh(activity) }.getOrNull()
-        } ?: value ?: emptyList()
-    }
-    val loadingApps = allApps == null
-    val otherApps = remember(emuPkgs, allApps) { allApps.orEmpty().filter { it.pkg !in emuPkgs } }
-    Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-            Text("Apps", color = TextBright, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            Text(if (loadingApps) "${emulators.size} emulators. Loading your other apps…"
-                else "${emulators.size} emulators · ${otherApps.size} other apps. Apps open above the Taco Line.",
-                color = TextDim, fontSize = 13.sp)
-        }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 6.dp)) {
-            item("back") { GameCard("Back", "or press B", SETTINGS_LOOK, tile = "←", onClick = onBack) }
-            if (!canUsePopupWindows(activity)) item("popup") {
-                GameCard("⚠ Apps may open full screen on this phone", POPUP_WINDOWS_HOWTO, SETTINGS_LOOK, tile = "!",
-                    subtitleLines = 6) { openPopupWindowsSetting(activity) }
-            }
-            if (emulators.isEmpty()) item("get") {
-                GameCard("Get emulators", "Games need an emulator app. Start with RetroArch.", EMULATORS_LOOK, tile = "↓",
-                    focusRequester = first, onClick = onGetMore)
-            }
-            items(emulators, key = { it.pkg }) { emu ->
-                // Which systems use this emulator right now.
-                val usedFor = SYSTEMS.filter { currentEmulator(activity, it, emulators)?.pkg == emu.pkg }
-                GameCard(emu.name,
-                    if (usedFor.isEmpty()) "Not used for any system yet" else "Plays: " + usedFor.joinToString(" · ") { lookFor(it.id).short },
-                    EMULATORS_LOOK,
-                    focusRequester = if (emu == emulators.first()) first else null) {
-                    openAppFitted(activity, emu.pkg)
-                }
-            }
-            if (emulators.isNotEmpty()) item("more") {
-                GameCard("Get more emulators", "Free downloads", EMULATORS_LOOK, tile = "↓", onClick = onGetMore)
-            }
-            if (loadingApps) item("loading") {
-                Text("Loading your apps…", color = TextDim, fontSize = 15.sp,
-                    modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp))
-            }
-            if (otherApps.isNotEmpty()) item("allHeader") {
-                Text("All apps", color = TextBright, fontSize = 18.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp))
-            }
-            items(otherApps, key = { "app:" + it.pkg }) { app ->
-                val icon = remember(app.pkg) {
-                    runCatching { app.icon.toBitmap(96, 96).asImageBitmap() }.getOrNull()
-                }
-                GameCard(app.label, null, SETTINGS_LOOK, image = icon) {
-                    openAppAboveTaco(activity, app.pkg)
-                }
             }
         }
     }
