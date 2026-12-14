@@ -3,7 +3,9 @@ package com.pockettaco.salsa.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -12,17 +14,23 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pockettaco.salsa.Custom
 import com.pockettaco.salsa.FocusKick
 import com.pockettaco.salsa.Library
 import com.pockettaco.salsa.MainActivity
+import com.pockettaco.salsa.Theme
 import com.pockettaco.salsa.buttonHelperSettingsIntent
 import com.pockettaco.salsa.isMapperOn
 import com.pockettaco.salsa.mainEmulator
@@ -30,8 +38,10 @@ import com.pockettaco.salsa.openSystemScreen
 
 /**
  * Shown the first time Taco Launcher opens on a phone (and again from Settings → Setup):
- * 1. press A (so any controller's A is right), 2. the Taco Line, 2b. the RetroArch game picture, 3. the games folder (the scan
- * runs right away and its results show here), 4. RetroArch and its cores, 5. the last few checks.
+ * 1. press A (so any controller's A is right), 2. pick your look (the theme set, applied at
+ * once so the rest of setup already wears it), 3. the Taco Line and the RetroArch game
+ * picture, 4. the games folder (the scan runs right away and its results show here),
+ * 5. RetroArch and its cores, 6. the last few checks.
  * Every step can be skipped and changed later in Settings.
  *
  * The controller works throughout: D-pad to move between buttons, A to press.
@@ -55,6 +65,8 @@ fun FirstRunSetup(
         val handler: () -> Boolean = {
             step = when (step) {
                 0 -> 0
+                7 -> 0
+                1 -> 7
                 6 -> 4
                 5 -> if (mainEmulator(activity) == null) 6 else 4
                 else -> step - 1
@@ -83,7 +95,7 @@ fun FirstRunSetup(
                 st.selectKey = e.keyCode; st.selectScan = 0
                 st.backKey = if (e.keyCode == a) b else a; st.backScan = 0
                 activity.onKeyCapture = null
-                step = 1
+                step = 7
             }
         }
         activity.onKeyCapture = learn
@@ -91,7 +103,7 @@ fun FirstRunSetup(
     }
     if (step == 1) {
         TacoLineCalibrator(activity, covered, onCoveredChange, saveLabel = "Looks right, next",
-            onSave = { step = 2 }, onBack = { step = 0 })
+            onSave = { step = 2 }, onBack = { step = 7 })
         return
     }
     if (step == 2) {
@@ -102,19 +114,38 @@ fun FirstRunSetup(
     // The other pages stay above the Taco Line (a first guess until it's set).
     TacoLayout(covered = covered.coerceIn(MIN_COVERED, MAX_COVERED)) { when (step) {
         0 -> SetupPage(
-            "Step 1 of 5 · Welcome",
+            "Step 1 of 6 · Welcome",
             "🌮 Welcome to Taco Launcher",
             "A home screen built for playing retro games with the GameSir Pocket Taco.\n\n" +
                 "Clip your phone into the Taco and switch it to Android mode (hold M + A for 2 seconds), " +
                 "then press A to start. (Taco Launcher automatically learns which button is A.)",
             hero = { TacoSplitPreview(Modifier.padding(horizontal = 24.dp)) },
         ) {
-            GameCard("Let's go", "Or tap here to set up by touch", SETTINGS_LOOK, tile = "▶", focusRequester = first) { step = 1 }
+            GameCard("Let's go", "Or tap here to set up by touch", SETTINGS_LOOK, tile = "▶", focusRequester = first) { step = 7 }
             GameCard("Skip setup", "Use the usual settings. You can run setup again any time from Settings → Setup & Backup.",
                 SETTINGS_LOOK, tile = "⏭") { onDone() }
         }
+        7 -> SetupPage(
+            "Step 2 of 6 · Pick your look",
+            "🎨 Pick your look",
+            "Five looks, each with its own colours and home screen layouts. Tap one and it takes " +
+                "effect right away, setup and all. Each look starts on its first layout; later, " +
+                "Select on the controller cycles that look's three layouts.\n\n" +
+                "Not sure? Just press Next: you keep the current look, and you can change it any " +
+                "time in Settings, Themes.",
+            accent = paletteFor(Custom.theme).main,
+        ) {
+            val current = Custom.theme
+            Theme.entries.forEach { theme ->
+                ThemeChoiceCard(theme, selected = theme == current,
+                    focusRequester = if (theme == current) first else null) { Custom.theme = theme }
+            }
+            Spacer(Modifier.height(4.dp))
+            GameCard("Next", "Look: ${current.label}. Next, set the Taco Line.",
+                SETTINGS_LOOK, tile = "▶") { step = 1 }
+        }
         3 -> SetupPage(
-            "Step 3 of 5 · Games Folder",
+            "Step 4 of 6 · Games Folder",
             "📁 Where are your games?",
             "Pick the folder that holds your game files (for example a \"ROMs\" folder). " +
                 "Taco Launcher sorts them by console for you, including folders inside it.\n\n" +
@@ -150,7 +181,7 @@ fun FirstRunSetup(
             ScanSummary(hasFolder, scanState, library)
         }
         4 -> SetupPage(
-            "Step 4 of 5 · Emulators",
+            "Step 5 of 6 · Emulators",
             "🎮 Which emulator?",
             "An emulator is the app that plays your games. Taco Launcher is built around RetroArch: one free app " +
                 "that plays almost every console here, and Taco Launcher's game picture, looks and hotkeys are " +
@@ -161,7 +192,7 @@ fun FirstRunSetup(
             EmulatorChoiceCards(activity, library, first, onRetroArch = { step = 6 }, onOther = { step = 5 })
         }
         6 -> SetupPage(
-            "Step 4 of 5 · Emulators",
+            "Step 5 of 6 · Emulators",
             "🎮 RetroArch and cores",
             "RetroArch plays your games. For each console it needs a \"core\" (the part that plays that console), " +
                 "which you download once inside RetroArch.\n\n" +
@@ -175,7 +206,7 @@ fun FirstRunSetup(
             }
         }
         else -> SetupPage(
-            "Step 5 of 5 · Ready",
+            "Step 6 of 6 · Ready",
             "✓ Almost done",
             "Everything else has sensible settings already. To change anything, open Settings: every option " +
                 "explains what it does and says when it takes effect.\n\n" +
@@ -188,6 +219,92 @@ fun FirstRunSetup(
             }
         }
     } }
+}
+
+/** The card shape a theme set uses for its rows, matched in the wizard's choice cards. */
+private fun themeCardShape(theme: Theme): Shape = when (theme) {
+    Theme.NEON -> CutCornerShape(10.dp)
+    Theme.COMIC -> RoundedCornerShape(6.dp)
+    Theme.VIDEO_STORE -> RoundedCornerShape(8.dp)
+    else -> RoundedCornerShape(14.dp)
+}
+
+/** One line of character per set, short enough for a choice card. */
+private fun themeTagline(theme: Theme): String = when (theme) {
+    Theme.GOLD -> "Gold on black, calm and classy."
+    Theme.NEON -> "Hot pink and cyan, full arcade glow."
+    Theme.VIDEO_STORE -> "A 90s rental shop, teal and ticket yellow."
+    Theme.COMIC -> "Comic book panels with yellow and pink pops."
+    Theme.CLASSIC -> "Bright console colours over a soft glow."
+}
+
+/**
+ * One theme set on the Pick your look step, painted in that set's own palette
+ * and shape, with a small preview strip in the same colours. Picking it writes
+ * the usual theme setting at once, so the rest of setup (and the home screen
+ * after it) already wears the chosen set on its default view.
+ */
+@Composable
+private fun ThemeChoiceCard(
+    theme: Theme,
+    selected: Boolean,
+    focusRequester: FocusRequester?,
+    onPick: () -> Unit,
+) {
+    val pal = paletteFor(theme)
+    val shape = themeCardShape(theme)
+    var focused by remember { mutableStateOf(false) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+            .onFocusChanged { focused = it.isFocused }
+            .background(Brush.verticalGradient(listOf(pal.card, pal.bg)), shape)
+            .border(
+                if (selected || focused) 2.dp else 1.dp,
+                if (selected) pal.main else if (focused) pal.bright else pal.line,
+                shape,
+            )
+            .clickable { onPick() }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(theme.label + if (selected) "  ✓" else "", color = pal.bright,
+                fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = pal.heading,
+                modifier = Modifier.weight(1f))
+            Text(theme.views.first().label, color = pal.dim, fontSize = 11.sp)
+        }
+        Text(themeTagline(theme), color = pal.text, fontSize = 12.sp)
+        ThemePreviewStrip(theme)
+    }
+}
+
+/** A tiny home screen in the set's own colours: side rail, three tiles, bottom bar. */
+@Composable
+private fun ThemePreviewStrip(theme: Theme) {
+    val pal = paletteFor(theme)
+    val shape = themeCardShape(theme)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(pal.panel, shape)
+            .border(1.dp, pal.line, shape)
+            .padding(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(8.dp).height(30.dp).background(pal.main, shape))
+        listOf(pal.main, pal.bright, pal.line).forEach { c ->
+            Box(
+                Modifier.weight(1f).height(30.dp)
+                    .background(Brush.verticalGradient(listOf(c, pal.card)), shape)
+                    .border(1.dp, pal.line, shape),
+            )
+        }
+        Box(Modifier.width(8.dp).height(30.dp).background(pal.bright, shape))
+    }
 }
 
 /** Visual illustration of how Taco Launcher splits the screen above the Pocket Taco. */
@@ -263,6 +380,7 @@ private fun SetupPage(
     title: String,
     body: String,
     hero: (@Composable () -> Unit)? = null,
+    accent: Color = Color(0xFFFFD25A),
     buttons: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -272,13 +390,13 @@ private fun SetupPage(
         Box(
             Modifier
                 .padding(horizontal = 24.dp)
-                .background(Color(0xFFFFD25A).copy(alpha = 0.14f), RoundedCornerShape(50))
-                .border(1.dp, Color(0xFFFFD25A).copy(alpha = 0.4f), RoundedCornerShape(50))
+                .background(accent.copy(alpha = 0.14f), RoundedCornerShape(50))
+                .border(1.dp, accent.copy(alpha = 0.4f), RoundedCornerShape(50))
                 .padding(horizontal = 10.dp, vertical = 3.dp),
         ) {
-            Text(stepLabel.uppercase(), color = Color(0xFFFFD25A), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(stepLabel.uppercase(), color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
-        Text(title, color = Color(0xFFFFD25A), fontSize = 24.sp, fontWeight = FontWeight.Black,
+        Text(title, color = accent, fontSize = 24.sp, fontWeight = FontWeight.Black,
             modifier = Modifier.padding(horizontal = 24.dp))
         hero?.invoke()
         Text(body, color = Color(0xFFDDDDE6), fontSize = 15.sp, lineHeight = 21.sp,
