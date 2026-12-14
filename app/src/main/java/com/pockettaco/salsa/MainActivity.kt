@@ -164,16 +164,9 @@ class MainActivity : ComponentActivity() {
                 } else onBackRequest?.invoke()
             }
         })
-        val startupPermissions = buildList {
-            if (settings.openOnConnect && !hasBluetoothPermission(this@MainActivity) && android.os.Build.VERSION.SDK_INT >= 31) {
-                add(android.Manifest.permission.BLUETOOTH_CONNECT)
-            }
-            if (settings.keepRunning && android.os.Build.VERSION.SDK_INT >= 33 &&
-                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                add(android.Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
-        if (startupPermissions.isNotEmpty()) requestPermissions(startupPermissions.toTypedArray(), 1)
+        // Permissions are never asked for cold at startup. Nearby devices, Appear on
+        // top and Notifications are each explained first where the feature lives
+        // (Settings and the Setup check), which is also what Play review expects.
     }
 
     /**
