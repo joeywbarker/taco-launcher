@@ -55,7 +55,7 @@ object BoxArt {
      * Switch or Switch 2 collection in libretro-thumbnails, so those stay
      * unsupported and their games show the plain text tile.
      */
-    private val COLLECTION = mapOf(
+    internal val COLLECTION = mapOf(
         "gba" to "Nintendo - Game Boy Advance", "gbc" to "Nintendo - Game Boy Color", "gb" to "Nintendo - Game Boy",
         "nes" to "Nintendo - Nintendo Entertainment System", "snes" to "Nintendo - Super Nintendo Entertainment System",
         "genesis" to "Sega - Mega Drive - Genesis", "sms" to "Sega - Master System - Mark III", "gg" to "Sega - Game Gear",
