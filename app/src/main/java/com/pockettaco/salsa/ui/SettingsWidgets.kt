@@ -12,6 +12,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -157,4 +163,70 @@ fun SettingsGroup(title: String, about: String? = null, content: @Composable Col
 @Composable
 fun SettingsDivider() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x1FFFFFFF)))
+}
+
+/**
+ * One anchored block on a Settings page: where a search result lands.
+ * Registers the block's top position in the page's scrolling column under
+ * each of [anchors], so Settings can scroll to it, and draws a gold
+ * highlight around it while [highlight] names one of its anchors.
+ */
+@Composable
+fun SettingsAnchor(
+    anchors: List<String>,
+    highlight: String?,
+    positions: MutableMap<String, Int>,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val on = highlight != null && highlight in anchors
+    Column(
+        Modifier.fillMaxWidth()
+            .onGloballyPositioned { c ->
+                val y = c.positionInParent().y.toInt()
+                anchors.forEach { positions[it] = y }
+            }
+            .then(
+                if (on) Modifier
+                    .background(Color(0xFFFFD25A).copy(alpha = 0.10f), RoundedCornerShape(18.dp))
+                    .border(2.dp, Color(0xFFFFD25A), RoundedCornerShape(18.dp))
+                else Modifier
+            ),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) { content() }
+}
+
+/** Single-anchor version of [SettingsAnchor]. */
+@Composable
+fun SettingsAnchor(
+    anchor: String,
+    highlight: String?,
+    positions: MutableMap<String, Int>,
+    content: @Composable ColumnScope.() -> Unit,
+) = SettingsAnchor(listOf(anchor), highlight, positions, content)
+
+/**
+ * A collapsed "More" fold inside a page: rare or advanced settings live
+ * behind it, so the page opens short and only grows when you ask it to.
+ * Starts open when [startOpen] is set (a search result landed here).
+ */
+@Composable
+fun MoreSection(
+    title: String = "More",
+    startOpen: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    var open by remember { mutableStateOf(startOpen) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().focusRing(RoundedCornerShape(10.dp))
+                .clickable { open = !open }.padding(6.dp),
+        ) {
+            Text(if (open) "▾  $title" else "▸  $title", color = Color(0xFF8FD3FF),
+                fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(if (open) "Hide" else "Show", color = Color(0xFFAAAAAA),
+                style = MaterialTheme.typography.bodySmall)
+        }
+        if (open) content()
+    }
 }
