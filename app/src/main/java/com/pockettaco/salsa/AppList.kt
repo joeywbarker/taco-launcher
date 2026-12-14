@@ -110,7 +110,7 @@ const val ANDROID_CATEGORY_ACCESSIBILITY = 8
  */
 private val COMMUNICATION_HINTS = listOf(
     "whatsapp", "telegram", "signal", "messenger", "messages", "messaging",
-    "gmail", "outlook", "protonmail", "thunderbird", "dialer", "contacts",
+    "gmail", "android.gm", "outlook", "protonmail", "thunderbird", "dialer", "contacts",
     "viber", "skype", "zoom", "teams", "slack", "element", "threema",
 )
 
