@@ -209,7 +209,7 @@ fun ConsolePicturesEditor(activity: MainActivity, id: String, onDone: () -> Unit
                     note = "Couldn't open the file browser."
                 }
             }
-            if (pics.isEmpty()) Text("No console pictures yet. Add your own above, or leave the plain tile.", color = TextDim, fontSize = 13.sp,
+            if (pics.isEmpty()) Text("No console pictures yet. Scrape this system's icon and one is added for you, or add your own above.", color = TextDim, fontSize = 13.sp,
                 modifier = Modifier.padding(16.dp))
             pics.forEachIndexed { i, pic ->
                 PictureCard(
