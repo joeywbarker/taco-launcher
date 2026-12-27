@@ -55,12 +55,31 @@ fun ConsolePicturesEditor(activity: MainActivity, id: String, onDone: () -> Unit
     var busy by remember { mutableStateOf(false) }
     var note by remember(id) { mutableStateOf<String?>(null) }
 
-    // B goes from one picture's choices back to the list (then the usual B after that).
-    if (selected != null) DisposableEffect(Unit) {
+    // Scrape prompt for this console: tick the kinds you want (all start ticked),
+    // one run scrapes everything ticked, so nobody scrapes each kind by hand.
+    var scrapeMenu by remember(id) { mutableStateOf(false) }
+    var wantIcon by remember(id) { mutableStateOf(true) }
+    var wantBox by remember(id) { mutableStateOf(true) }
+    var wantTitle by remember(id) { mutableStateOf(true) }
+    var wantSnap by remember(id) { mutableStateOf(true) }
+    var consoleGames by remember(id) { mutableStateOf<List<com.pockettaco.salsa.Game>?>(null) }
+    var scrapeProgress by remember(id) { mutableStateOf<String?>(null) }
+
+    // B goes from one picture's choices, or the scrape prompt, back to the list
+    // (then the usual B after that).
+    if (selected != null || scrapeMenu) DisposableEffect(Unit) {
         val previous = activity.onBackRequest
-        val handler: () -> Boolean = { selected = null; confirmRemove = false; true }
+        val handler: () -> Boolean = { selected = null; confirmRemove = false; scrapeMenu = false; true }
         activity.onBackRequest = handler
         onDispose { if (activity.onBackRequest === handler) activity.onBackRequest = previous }
+    }
+
+    LaunchedEffect(scrapeMenu) {
+        if (scrapeMenu && consoleGames == null) {
+            consoleGames = withContext(Dispatchers.IO) {
+                com.pockettaco.salsa.loadLibrary(activity).values.flatten().filter { it.system.id == id }
+            }
+        }
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -106,8 +125,8 @@ fun ConsolePicturesEditor(activity: MainActivity, id: String, onDone: () -> Unit
     }
 
     val pics = Custom.pictures(id)
-    val first = remember(id, selected == null, confirmRemove) { FocusRequester() }
-    LaunchedEffect(id, selected == null, confirmRemove, FocusKick.count.intValue) {
+    val first = remember(id, selected == null, confirmRemove, scrapeMenu) { FocusRequester() }
+    LaunchedEffect(id, selected == null, confirmRemove, scrapeMenu, FocusKick.count.intValue) {
         withFrameNanos { }
         runCatching { first.requestFocus() }
     }
@@ -117,13 +136,85 @@ fun ConsolePicturesEditor(activity: MainActivity, id: String, onDone: () -> Unit
     if (selected != null && pick == null) { selected = null; return }
 
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        if (pick == null) {
+        if (scrapeMenu) {
+            Text("Scrape for $name", color = TextBright, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 16.dp))
+            Text("Tick everything you want, then one scrape run does all of it for this console. " +
+                "Everything starts ticked, so the usual move is just pressing scrape. Pictures you " +
+                "picked yourself are never overwritten.",
+                color = TextDim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+            if (note != null) Text(note!!, color = Color(0xFF8FD3FF), fontSize = 13.sp,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+            if (com.pockettaco.salsa.SystemArt.supportsLogo(id)) {
+                SettingSwitch("System icon and console picture",
+                    "The libretro retrosystem icon, and the same picture as this console's home picture",
+                    wantIcon, Applies.NOW) { wantIcon = it }
+            }
+            val gamesHere = consoleGames
+            SettingSwitch("Box art",
+                gamesHere?.let { "The box picture for this console's ${it.size} games" } ?: "Checking your library…",
+                wantBox, Applies.NOW) { wantBox = it }
+            SettingSwitch("Title screens", "The picture at the start of each of this console's games",
+                wantTitle, Applies.NOW) { wantTitle = it }
+            SettingSwitch("Screenshots", "A picture of each of this console's games being played",
+                wantSnap, Applies.NOW) { wantSnap = it }
+            if (scrapeProgress != null) Text(scrapeProgress!!, color = TextBright, fontSize = 13.sp,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+            val anyTicked = (wantIcon && com.pockettaco.salsa.SystemArt.supportsLogo(id)) ||
+                wantBox || wantTitle || wantSnap
+            GameCard(if (busy) "Scraping…" else "Scrape what is ticked",
+                if (!anyTicked) "Nothing is ticked" else "One run, everything ticked, this console only",
+                look, tile = "↓", focusRequester = first) {
+                if (!busy && anyTicked) {
+                    busy = true; note = null
+                    val doIcon = wantIcon && com.pockettaco.salsa.SystemArt.supportsLogo(id)
+                    val slots = buildSet {
+                        if (wantBox) add(ArtSlot.BOXART)
+                        if (wantTitle) add(ArtSlot.TITLE)
+                        if (wantSnap) add(ArtSlot.SNAP)
+                    }
+                    scope.launch {
+                        val lines = mutableListOf<String>()
+                        if (doIcon) {
+                            scrapeProgress = "System icon…"
+                            val r = com.pockettaco.salsa.SystemArt.scrapeLogos(
+                                listOf(id), replaceScraped = true) { _, _ -> }
+                            lines += when {
+                                r.found > 0 -> "System icon and console picture scraped."
+                                r.skipped > 0 -> "System icon kept, the one already there."
+                                else -> "No system icon in the pack for $name."
+                            }
+                        }
+                        if (slots.isNotEmpty()) {
+                            val games = consoleGames ?: withContext(Dispatchers.IO) {
+                                com.pockettaco.salsa.loadLibrary(activity).values.flatten()
+                                    .filter { it.system.id == id }
+                            }
+                            if (games.isEmpty()) lines += "No games found for $name."
+                            else {
+                                val r = com.pockettaco.salsa.BoxArt.scrapeLibrary(games, slots) { d, t ->
+                                    scrapeProgress = "Game pictures $d / $t…"
+                                }
+                                lines += "Game pictures: found ${r.found}, missing ${r.missing}, " +
+                                    "skipped ${r.skipped}."
+                            }
+                        }
+                        scrapeProgress = null
+                        busy = false
+                        note = lines.joinToString(" ")
+                    }
+                }
+            }
+            GameCard("Back", null, SETTINGS_LOOK, tile = "←") { if (!busy) scrapeMenu = false }
+        } else if (pick == null) {
             val own = pics.count { !it.builtIn }
             val onCount = pics.count { it.on }
             Text("Artwork for $name", color = TextBright, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 16.dp))
             Text("Taco Launcher ships no artwork. Each slot below is separate and never stands in " +
-                "for another. An empty slot shows the plain tile with the system's short name.",
+                "for another. An empty slot shows the plain tile with the system's short name. " +
+                "One exception: on the home screen, a system with no console pictures shows its " +
+                "system icon there instead of the plain tile.",
                 color = TextDim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
             Text("System icon: the small picture themes show for this system. The scraped one is the " +
                 "libretro retrosystem icon, which shows the console and controller. It is not the " +
@@ -163,25 +254,12 @@ fun ConsolePicturesEditor(activity: MainActivity, id: String, onDone: () -> Unit
                             .onFailure { note = "Couldn't open the file browser." }
                     }
                 }
-                if (slot == ArtSlot.SYSTEM_LOGO &&
-                    com.pockettaco.salsa.SystemArt.supportsLogo(id) &&
-                    (!has || com.pockettaco.salsa.Artwork.isScrapedSystemArt(slot, id))) {
-                    GameCard(if (busy) "Scraping icon…" else if (has) "Rescrape system icon" else "Scrape system icon",
-                        "From the libretro retrosystem pack.",
+                if (slot == ArtSlot.SYSTEM_LOGO) {
+                    GameCard("Scrape for this console",
+                        "Icon, console picture, box art, title screens, screenshots: " +
+                            "tick what you want, one run does the lot",
                         look, tile = "↓") {
-                        if (!busy) {
-                            busy = true
-                            scope.launch {
-                                val r = com.pockettaco.salsa.SystemArt.scrapeLogos(
-                                    listOf(id), replaceScraped = true) { _, _ -> }
-                                busy = false
-                                note = when {
-                                    r.found > 0 -> "System icon scraped for $name."
-                                    r.skipped > 0 -> "Kept the system icon already there."
-                                    else -> "The retrosystem pack has no icon for $name."
-                                }
-                            }
-                        }
+                        if (!busy) { note = null; scrapeMenu = true }
                     }
                 }
                 if (has) GameCard("Remove ${slot.label.lowercase()}", "Back to the plain tile",
@@ -207,7 +285,7 @@ fun ConsolePicturesEditor(activity: MainActivity, id: String, onDone: () -> Unit
                     note = "Couldn't open the file browser."
                 }
             }
-            if (pics.isEmpty()) Text("No console pictures yet. Add your own above, or leave the plain tile.", color = TextDim, fontSize = 13.sp,
+            if (pics.isEmpty()) Text("No console pictures yet. Scrape this system's icon and one is added for you, or add your own above.", color = TextDim, fontSize = 13.sp,
                 modifier = Modifier.padding(16.dp))
             pics.forEachIndexed { i, pic ->
                 PictureCard(

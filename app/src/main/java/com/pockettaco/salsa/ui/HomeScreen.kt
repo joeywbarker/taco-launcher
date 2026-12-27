@@ -1070,6 +1070,9 @@ private fun ColumnScope.Carousel(
             // Your console pictures: while you rest on a console, they slowly take turns,
             // dissolving into each other. Which ones, and their order, is up to you (Pictures in
             // the console's menu, or Settings > Console pictures). Each one opens only when shown.
+            // With no console pictures of your own, the system icon (scraped or picked) shows
+            // here instead, so scraping a system icon is enough to fill this spot; the plain
+            // text tile is only for systems with neither.
             val keys = Custom.carouselKeys(s.id)
             var shown by remember(s.id) { mutableIntStateOf(0) }
             val cycling = keys.size > 1 && Custom.slideshow
@@ -1078,6 +1081,7 @@ private fun ColumnScope.Carousel(
                 while (true) { kotlinx.coroutines.delay(wait.toLong()); shown = (shown + 1) % keys.size }
             }
             val img = keys.getOrNull(if (cycling) shown % keys.size else 0)?.let { Custom.picImage(s.id, it) }
+                ?: Custom.logo(s.id)
             val cutout = img != null && img.hasAlpha && img.width > 0 && img.height > 0
             val (iw, ih) = if (cycling) boxW to boxH else if (cutout && img != null) {
                 val aspect = img.width.toFloat() / img.height
