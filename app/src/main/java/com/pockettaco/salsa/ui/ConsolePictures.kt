@@ -123,7 +123,9 @@ fun ConsolePicturesEditor(activity: MainActivity, id: String, onDone: () -> Unit
             Text("Artwork for $name", color = TextBright, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 16.dp))
             Text("Taco Launcher ships no artwork. Each slot below is separate and never stands in " +
-                "for another. An empty slot shows the plain tile with the system's short name.",
+                "for another. An empty slot shows the plain tile with the system's short name. " +
+                "One exception: on the home screen, a system with no console pictures shows its " +
+                "system icon there instead of the plain tile.",
                 color = TextDim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
             Text("System icon: the small picture themes show for this system. The scraped one is the " +
                 "libretro retrosystem icon, which shows the console and controller. It is not the " +
