@@ -283,7 +283,9 @@ fun ScraperSection(activity: MainActivity) {
         Text(
             "For art packs you already have. Pick a folder and a slot; files are matched to " +
                 "systems in your library by name (snes.png, Sega - Saturn.png, logo_snes.jpg all work). " +
-                "Console pictures and controller pictures come from your packs, there is no scrape source for them.",
+                "Controller pictures come from your packs, there is no scrape source for them. " +
+                "Scraping a system's icon also adds it as that system's console picture, so the " +
+                "home screen fills itself; your own pictures are the second option and take over.",
             color = TextDim, fontSize = 12.sp,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
