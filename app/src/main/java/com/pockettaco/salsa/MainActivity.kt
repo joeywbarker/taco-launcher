@@ -276,6 +276,35 @@ class MainActivity : ComponentActivity() {
         } finally { pressingFromTouch = false }
     }
 
+    // ---- Direction repeat control ----
+    // Menu movement steps once per key event, auto-repeats included, so a controller
+    // that repeats fast sends the highlight flying (seen on Darren's Taco, Dec 27).
+    // Gate the repeats here, before anything else sees them: the first press steps at
+    // once, a held direction waits REPEAT_DELAY_MS, then steps at most every
+    // REPEAT_STEP_MS. Feels the same on every controller. Text fields keep the
+    // phone's own repeat, so holding a direction still runs the cursor.
+    private var navDirCode = 0
+    private var navPressAt = 0L
+    private var navStepAt = 0L
+
+    /** True when this direction event is a repeat that arrived too soon and should be dropped. */
+    private fun navRepeatTooSoon(event: KeyEvent): Boolean {
+        if (currentFocus is android.widget.EditText) return false
+        when (event.action) {
+            KeyEvent.ACTION_DOWN -> {
+                if (event.repeatCount == 0 || event.keyCode != navDirCode) {
+                    navDirCode = event.keyCode; navPressAt = event.eventTime; navStepAt = event.eventTime
+                    return false
+                }
+                if (event.eventTime - navPressAt < 380L || event.eventTime - navStepAt < 110L) return true
+                navStepAt = event.eventTime
+                return false
+            }
+            KeyEvent.ACTION_UP -> if (event.keyCode == navDirCode) navDirCode = 0
+        }
+        return false
+    }
+
     /**
      * Controller buttons -> launcher actions.
      * A = select (same as tapping), B = back. A launcher must never close itself
@@ -285,6 +314,10 @@ class MainActivity : ComponentActivity() {
         // A real button press: the hint bar goes back to showing controller buttons.
         if (!pressingFromTouch && event.action == KeyEvent.ACTION_DOWN) TouchControls.usingTouch.value = false
         onKeyCapture?.let { it(event); return true }
+        if ((event.keyCode == KeyEvent.KEYCODE_DPAD_UP || event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN ||
+                event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) &&
+            navRepeatTooSoon(event)
+        ) return true
         if (event.action == KeyEvent.ACTION_DOWN) {
             lastButton.value = "${buttonName(event.keyCode)} (code ${event.keyCode}, scan ${event.scanCode})"
         }
