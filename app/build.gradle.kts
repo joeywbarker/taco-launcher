@@ -38,6 +38,10 @@ android {
         }
         if (releaseStore != null) create("private") {
             storeFile = releaseStore
+            // The release key is a PKCS12 store (what modern keytool and openssl both
+            // make), whatever the decoded file is named. Say so outright instead of
+            // letting Gradle guess the format from the file name.
+            storeType = "PKCS12"
             storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
             keyAlias = "taco"
             keyPassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
