@@ -1,25 +1,22 @@
 # Release signing
 
-Taco Launcher is signed with the release key created on November 24, 2026.
+Taco Launcher is signed with the release key created on December 27, 2026.
+This is the only release key. Earlier keys (November 24 and December 3, 2026)
+were retired before any Play Store upload and are not used.
 
-- Certificate subject: CN=Taco Launcher
-- SHA-256 fingerprint: 54:D5:34:98:13:70:11:61:A2:8E:E7:9D:A5:1D:01:84:DF:49:A8:74:80:41:65:3C:69:26:F2:05:41:92:FF:73
+- Certificate subject: CN=Joey Barker, L=Brandon, ST=MB, C=CA
+- SHA-256 fingerprint: B5:F3:93:99:C0:4C:52:2A:39:AF:4B:10:32:76:3B:5F:B2:32:D9:B2:83:B5:3C:7D:35:D5:D5:69:E3:86:A1:E7
 - Key alias: taco
 - Store format: PKCS12 (build.gradle.kts sets storeType explicitly)
+- Key file: taco-play-key.p12, held by Joey (phone Downloads, plus a Google
+  Drive backup). The password is in Joey's password manager.
 
-The key file and its password live with Joey, as two files:
+The same key (base64) and password are stored in this repo's Actions secrets
+(`RELEASE_KEYSTORE_B64` and `RELEASE_KEYSTORE_PASSWORD`), which is what CI
+signs with. If the secrets are ever lost, restore them from Joey's
+taco-play-key.p12 and his password manager. Do not generate a new key: a new
+key breaks updates for every existing install.
 
-- `RELEASE_KEYSTORE_B64.txt` (the key store, base64 encoded)
-- `RELEASE_KEYSTORE_PASSWORD.txt` (the key password)
-
-Copies are kept in phone storage and in Google Drive. The same two values are
-stored in this repo's Actions secrets (`RELEASE_KEYSTORE_B64` and
-`RELEASE_KEYSTORE_PASSWORD`), which is what CI signs with. If the secrets are
-ever lost, restore them from Joey's files, do not generate a new key: a new
-key would break updates for every existing install.
-
-History note: builds from December 3 to December 27, 2026 were signed with a
-different certificate (CN=Joey Erickson, fingerprint 47:E1:71:1B...) whose key
-file was lost. On December 27, 2026 the secrets were switched back to the
-November 24 key above, the one Joey holds. Installs from before that date need
-one uninstall and reinstall to move onto this key.
+Note: installs from before December 27, 2026 carry an older signature and
+need one uninstall and reinstall to move onto this key. Every update after
+that installs over the top.
