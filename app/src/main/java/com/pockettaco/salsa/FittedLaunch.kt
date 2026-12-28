@@ -78,10 +78,11 @@ fun startFitted(activity: MainActivity, intent: Intent, system: GameSystem? = nu
  * window above the Taco Line while the Taco is on, so its buttons aren't under the controller.
  * Phones that don't allow pop-up windows open it full screen as before.
  */
-fun openSystemScreen(activity: MainActivity, intent: Intent) {
+/** Returns true when a start actually went through, so callers can fall back when it didn't. */
+fun openSystemScreen(activity: MainActivity, intent: Intent): Boolean {
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     val taco = activity.watcher.connected.value && !ScreenMode.full.value
-    if (!taco) { runCatching { activity.startActivity(intent) }; return }
+    if (!taco) return runCatching { activity.startActivity(intent); true }.getOrDefault(false)
     val screen = screenBounds(activity)
     val rect = Rect(0, 0, screen.width(), (screen.height() * (1f - activity.settings.coveredFraction)).toInt())
     val options = ActivityOptions.makeBasic().setLaunchBounds(rect)
@@ -89,8 +90,8 @@ fun openSystemScreen(activity: MainActivity, intent: Intent) {
         ActivityOptions::class.java.getMethod("setLaunchWindowingMode", Int::class.javaPrimitiveType)
             .invoke(options, 5)
     }
-    runCatching { activity.startActivity(intent, options.toBundle()) }
-        .onFailure { runCatching { activity.startActivity(intent) } }
+    return runCatching { activity.startActivity(intent, options.toBundle()); true }
+        .getOrElse { runCatching { activity.startActivity(intent); true }.getOrDefault(false) }
 }
 
 /** Android's page for switching Taco Launcher's button helper on (straight to its switch where possible). */
@@ -99,6 +100,17 @@ fun buttonHelperSettingsIntent(context: android.content.Context): Intent {
         android.content.ComponentName(context, ButtonMapperService::class.java).flattenToString())
     return if (direct.resolveActivity(context.packageManager) != null) direct
     else Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+}
+
+/**
+ * Opens the button helper's Accessibility page. Some phones (Samsung builds in particular)
+ * resolve the direct page intent but then fail to start it, which used to leave the disclosure's
+ * Continue button doing nothing at all. If the direct page will not start, fall back to the main
+ * Accessibility settings page so the user always lands somewhere they can flip the switch.
+ */
+fun openButtonHelperSettings(activity: MainActivity) {
+    if (openSystemScreen(activity, buttonHelperSettingsIntent(activity))) return
+    openSystemScreen(activity, Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
 }
 
 /**

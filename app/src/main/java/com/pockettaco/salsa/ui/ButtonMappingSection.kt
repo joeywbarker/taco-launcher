@@ -75,7 +75,7 @@ fun ButtonMappingSection(activity: MainActivity) {
             AccessibilityDisclosureDialog(
                 onAccept = {
                     showAccessibilityDisclosure = false
-                    openSystemScreen(activity, buttonHelperSettingsIntent(activity))
+                    openButtonHelperSettings(activity)
                 },
                 onDismiss = { showAccessibilityDisclosure = false },
             )

@@ -31,10 +31,9 @@ import com.pockettaco.salsa.FocusKick
 import com.pockettaco.salsa.Library
 import com.pockettaco.salsa.MainActivity
 import com.pockettaco.salsa.Theme
-import com.pockettaco.salsa.buttonHelperSettingsIntent
+import com.pockettaco.salsa.openButtonHelperSettings
 import com.pockettaco.salsa.isMapperOn
 import com.pockettaco.salsa.mainEmulator
-import com.pockettaco.salsa.openSystemScreen
 
 /**
  * Shown the first time Taco Launcher opens on a phone (and again from Settings → Setup):
@@ -161,7 +160,7 @@ fun FirstRunSetup(
                 AccessibilityDisclosureDialog(
                     onAccept = {
                         showAccessibilityDisclosure = false
-                        openSystemScreen(activity, buttonHelperSettingsIntent(activity))
+                        openButtonHelperSettings(activity)
                     },
                     onDismiss = { showAccessibilityDisclosure = false },
                 )
