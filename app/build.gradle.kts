@@ -75,6 +75,12 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.activity:activity-compose:1.9.3")
+    // The Play app-update library drags in an ancient androidx.fragment, and
+    // lint's release check (InvalidFragmentVersionForActivityResult) refuses
+    // to build the Play bundle while fragment is older than 1.3.0, because
+    // registerForActivityResult was buggy in those versions. Pin a modern
+    // fragment so the graph resolves to it instead.
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.documentfile:documentfile:1.0.1")
     implementation("androidx.core:core-ktx:1.15.0")
