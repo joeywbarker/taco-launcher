@@ -658,7 +658,8 @@ private fun NeonActions(a: HomeActions, toolbar: List<FocusRequester>? = null, u
         fun mod(): Modifier {
             val i = idx++
             return Modifier.weight(1f).focusWrap(reqs[i], up = up,
-                left = reqs[wrapFocusIndex(i, count, -1)], right = reqs[wrapFocusIndex(i, count, 1)])
+                left = reqs[wrapFocusIndex(i, count, -1)], right = reqs[wrapFocusIndex(i, count, 1)],
+                rowIndex = i, rowCount = count)
         }
         if (a.lastPlayed != null) NeonButton("▶", "QUICK", "START", Neon.Cyan, mod(), { a.onFocused(null, "▶ Quick Start", a.lastPlayed?.label ?: "") }, a.onLastPlayed)
         NeonButton("⤨", "RANDOM", "SURPRISE ME", Neon.Pink, mod(), { a.onFocused(null, "🎲 Random", "") }, a.onRandom)
@@ -828,7 +829,8 @@ private fun StoreActions(a: HomeActions, toolbar: List<FocusRequester>? = null, 
         fun mod(): Modifier {
             val i = idx++
             return Modifier.weight(1f).focusWrap(reqs[i], up = up,
-                left = reqs[wrapFocusIndex(i, count, -1)], right = reqs[wrapFocusIndex(i, count, 1)])
+                left = reqs[wrapFocusIndex(i, count, -1)], right = reqs[wrapFocusIndex(i, count, 1)],
+                rowIndex = i, rowCount = count)
         }
         StoreTile("🎬", "RANDOM", "TONIGHT'S PICK", Store.Pink, mod(), { a.onFocused(null, "🎲 Random", "") }, a.onRandom)
         StoreTile("🔍", "SEARCH", "FIND TITLES", Store.Yellow, mod(), { a.onFocused(null, "🔍 Search", "") }, a.onSearch)
@@ -1052,7 +1054,8 @@ private fun ComicTabs(a: HomeActions, toolbar: List<FocusRequester>? = null, up:
         fun mod(): Modifier {
             val i = idx++
             return Modifier.focusWrap(reqs[i], up = up,
-                left = reqs[wrapFocusIndex(i, count, -1)], right = reqs[wrapFocusIndex(i, count, 1)])
+                left = reqs[wrapFocusIndex(i, count, -1)], right = reqs[wrapFocusIndex(i, count, 1)],
+                rowIndex = i, rowCount = count)
         }
         if (a.lastPlayed != null) ComicTab("▶", "PLAY", Comic.Yellow, { a.onFocused(null, "▶ Quick Start", a.lastPlayed?.label ?: "") }, a.onLastPlayed, mod())
         ComicTab("★", "FAVES", Comic.Teal, { a.onFocused(null, "★ Favorites", "") }, a.onOpenFavorites, mod())

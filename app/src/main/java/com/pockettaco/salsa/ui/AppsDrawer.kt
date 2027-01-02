@@ -276,6 +276,7 @@ fun AppsDrawer(
                         focusRequester = chipRequesters[i],
                         wrapLeft = chipRequesters[wrapFocusIndex(i, AppTab.entries.size, -1)],
                         wrapRight = chipRequesters[wrapFocusIndex(i, AppTab.entries.size, 1)],
+                        index = i, count = AppTab.entries.size,
                         onFocused = { focusZone = "chip" },
                     ) { tab = t }
                 }
@@ -506,6 +507,7 @@ fun DrawerPill(
 private fun CategoryChip(
     tab: AppTab, count: Int, selected: Boolean, style: DrawerStyle,
     focusRequester: FocusRequester, wrapLeft: FocusRequester, wrapRight: FocusRequester,
+    index: Int, count: Int,
     onFocused: () -> Unit, onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -513,7 +515,7 @@ private fun CategoryChip(
     val scale by animateFloatAsState(if (focused) 1.06f else 1f, label = "chip")
     Row(
         Modifier.scale(scale)
-            .focusWrap(focusRequester, left = wrapLeft, right = wrapRight)
+            .focusWrap(focusRequester, left = wrapLeft, right = wrapRight, rowIndex = index, rowCount = count)
             .onFocusChanged {
                 if (it.isFocused && !focused) { Feedback.tick(view); onFocused() }
                 focused = it.isFocused
