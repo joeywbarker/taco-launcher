@@ -52,4 +52,4 @@ explained in the app before Android asks.
 
 ## Contact
 
-Questions: [open an issue](https://github.com/joeywbarker/taco-launcher/issues/new/choose).
+Questions: [open an issue](https://github.com/joeywbarker/taco-laucher-hydrogen/issues/new/choose).
