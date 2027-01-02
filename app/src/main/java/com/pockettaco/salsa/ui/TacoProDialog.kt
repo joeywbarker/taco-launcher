@@ -26,7 +26,7 @@ import com.pockettaco.salsa.MainActivity
 import com.pockettaco.salsa.ProBilling
 
 /**
- * Controller-friendly Google Play Billing upgrade dialog for Taco Pro.
+ * Controller-friendly "Buy me a taco" dialog that sells the one-time Supporter pack.
  * When [askOnceInvite] is true, dismissal copy makes clear it never asks again.
  */
 @Composable
@@ -78,13 +78,13 @@ fun TacoProDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    "★ Taco Pro",
+                    "🌮 Buy me a taco",
                     color = Color(0xFFFFD25A),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Black,
                 )
                 Text(
-                    if (price != null) "$price · One-time" else "One-time upgrade",
+                    if (price != null) "$price · One-time" else "One-time",
                     color = Color(0xFF1A1200),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -94,8 +94,8 @@ fun TacoProDialog(
                 )
             }
             Text(
-                "Taco Launcher stays free with zero ads forever. Unlock Taco Pro once to support indie " +
-                    "development and add extra customization:",
+                "Taco Launcher is free with no ads, and everything in it stays free. If it's made your " +
+                    "Taco better, you can buy me a taco. As thanks, you get:",
                 color = Color.White,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -106,11 +106,9 @@ fun TacoProDialog(
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text("• 4 animated backdrops (Famicom, CRT Neon, Atomic, Emerald)",
-                    color = Color(0xFFEAEAF4), style = MaterialTheme.typography.bodySmall)
                 Text("• 3 retro UI sound packs (8-Bit Pulse, Handheld Chime, Soft Cartridge)",
                     color = Color(0xFFEAEAF4), style = MaterialTheme.typography.bodySmall)
-                Text("• Optional gold PRO badge in the top status bar",
+                Text("• A gold supporter star in the top status bar (you can hide it)",
                     color = Color(0xFFEAEAF4), style = MaterialTheme.typography.bodySmall)
             }
             if (status != null) {
@@ -137,8 +135,8 @@ fun TacoProDialog(
                     Text(
                         when {
                             busy -> "Connecting to Google Play…"
-                            price != null -> "Upgrade to Taco Pro ($price)"
-                            else -> "Upgrade to Taco Pro"
+                            price != null -> "Buy me a taco ($price)"
+                            else -> "Buy me a taco"
                         },
                         fontWeight = FontWeight.Bold,
                     )

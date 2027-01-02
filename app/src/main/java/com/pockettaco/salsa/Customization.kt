@@ -95,10 +95,10 @@ val BACKDROPS = listOf(
     Backdrop("Forest", Color(0xFF0E2A12), Color(0xFF050F07), Color(0xFF4CFF9A)),
     Backdrop("Grape", Color(0xFF2A0B3A), Color(0xFF0E0414), Color(0xFFFF5AD6)),
     Backdrop("Black", Color(0xFF000000), Color(0xFF000000), Color(0xFF222222)),
-    Backdrop("Famicom", Color(0xFF420A12), Color(0xFF140305), Color(0xFFFFD25A), pro = true),
-    Backdrop("CRT Neon", Color(0xFF0A242E), Color(0xFF040812), Color(0xFF00F5D4), pro = true),
-    Backdrop("Atomic", Color(0xFF28124B), Color(0xFF0B0518), Color(0xFFA855F7), pro = true),
-    Backdrop("Emerald", Color(0xFF062C22), Color(0xFF020E0B), Color(0xFF34D399), pro = true),
+    Backdrop("Famicom", Color(0xFF420A12), Color(0xFF140305), Color(0xFFFFD25A)),
+    Backdrop("CRT Neon", Color(0xFF0A242E), Color(0xFF040812), Color(0xFF00F5D4)),
+    Backdrop("Atomic", Color(0xFF28124B), Color(0xFF0B0518), Color(0xFFA855F7)),
+    Backdrop("Emerald", Color(0xFF062C22), Color(0xFF020E0B), Color(0xFF34D399)),
 )
 
 /** Colours you can give a system's icon (top and bottom of its gradient). */

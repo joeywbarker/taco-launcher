@@ -1,8 +1,9 @@
 # Taco Launcher: Play Store launch checklist
 
 Plan: closed testing track first, recruited on Reddit, then production.
-The app is completely free, no ads ever, with one optional one-time
-Taco Pro supporter unlock. Nothing essential is locked behind Pro.
+The app is completely free, no ads ever, and every feature stays free.
+One optional one-time "Supporter pack" (the "Buy me a taco" button,
+CA$0.99) adds thank-you extras only: retro UI sound packs and a gold star.
 
 Legend: [done] code-side finished, [Joey] only Joey can do it,
 [code] still to build, [verify] needs a real device or CI run.
@@ -146,9 +147,9 @@ controller. Nothing important ever hides underneath it.
 - Hotkeys inside emulators: exit game, menu, save states, from the
   controller, no touchscreen needed.
 - Opens by itself when you clip the Taco on (optional).
-- Completely free. No ads, no accounts, no analytics. An optional
-  one-time Taco Pro unlock adds supporter extras like animated backdrops
-  and sound packs. Nothing essential is locked.
+- Completely free. No ads, no accounts, no analytics. Every feature is
+  free. If you like it, you can buy me a taco: an optional one-time
+  Supporter pack that adds retro sound packs and a gold star as thanks.
 
 Bring your own games: Taco Launcher includes no ROMs, no game artwork and
 no system logos. It organises the game files you already have and hands
@@ -196,7 +197,22 @@ Google lets me release it properly. If you have a Pocket Taco and an
 Android phone, comment or DM and I will add you. Feedback, especially
 screenshots of anything that looks wrong on your phone, is the whole point.
 
-## 8. Taco Pro billing audit
+## 8. Supporter pack billing audit
+
+Jan 2027 change: "Taco Pro" became the "Supporter pack", sold by the
+"Buy me a taco" button for CA$0.99. Every feature is free, including the
+four backdrops that used to be Pro (Famicom, CRT Neon, Atomic, Emerald).
+Supporters get the three retro UI sound packs and a gold star badge as
+thanks. The product ID stays taco_pro_lifetime. More price levels can be
+added later: create each product in Console, then add its ID to
+ProBilling.SUPPORTER_PRODUCT_IDS (owning any one counts).
+
+In Console: product ID taco_pro_lifetime, name "Supporter pack",
+description "Thank you for supporting Taco Launcher. Adds 3 retro menu
+sound packs and a gold star badge.", price CA$0.99 (Play adds sales tax
+at checkout in Canada).
+
+Earlier audit (pre-Jan 2027) follows.
 
 Current state (ProBilling.kt): BillingClient 8, one-time product
 "taco_pro_lifetime", pending purchases enabled, acknowledge on purchase,

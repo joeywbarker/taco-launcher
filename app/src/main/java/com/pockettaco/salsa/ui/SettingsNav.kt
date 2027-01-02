@@ -105,8 +105,8 @@ val SETTINGS_PAGES: Map<String, SettingsPageInfo> = mapOf(
         "What Android allows Taco Launcher to do, what each one is for, and how to change it", "system"),
     "backup" to SettingsPageInfo("Backup & restore",
         "Save your settings to a file, or load them back", "system"),
-    "about" to SettingsPageInfo("About & Taco Pro",
-        "Version, updates, the Taco Pro upgrade, and credits", "system"),
+    "about" to SettingsPageInfo("About & Buy me a taco",
+        "Version, updates, the Supporter pack, and credits", "system"),
 )
 
 /** The page Back goes to from [page], or null when Back leaves Settings. */
@@ -214,9 +214,9 @@ val SETTINGS_ENTRIES = listOf(
     SettingsEntry("RetroArch and cores", "Test each console to check RetroArch has the core it needs.", "setup", "cores-check"),
     SettingsEntry("Permissions", "What Android allows Taco Launcher to do: nearby devices, appear on top, notifications, and the button helper.", "permissions", "permissions"),
     SettingsEntry("Backup & restore", "Save your settings to a file, or load them back.", "backup", "backup"),
-    SettingsEntry("Taco Pro", "Optional one-time upgrade for extra animated backdrops, retro UI sound packs, and Pro badge.", "about", "pro"),
+    SettingsEntry("Buy me a taco", "Optional one-time Supporter pack. Everything stays free; supporters get retro UI sound packs and a gold star badge as thanks.", "about", "pro"),
     SettingsEntry("Check for updates", "Check Google Play for a newer version of Taco Launcher.", "about", "about"),
-    SettingsEntry("About", "Version, updates, Taco Pro upgrade, and credits.", "about", "about"),
+    SettingsEntry("About", "Version, updates, Supporter pack, and credits.", "about", "about"),
 )
 
 /** "Category > Page" for a search result. */

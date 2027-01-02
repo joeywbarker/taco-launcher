@@ -27,12 +27,21 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Manages the optional one-time "Taco Pro" in-app upgrade via Google Play Billing.
- * Configure the managed one-time product ID [PRODUCT_ID] in Google Play Console
- * under Monetize -> Products -> In-app products.
+ * Manages the optional one-time "Supporter pack" (the "Buy me a taco" button) via Google
+ * Play Billing. Everything in the app is free; buying any supporter product unlocks the
+ * thank-you extras (retro UI sound packs and the gold supporter badge).
+ *
+ * Configure each managed one-time product in Google Play Console under Monetize ->
+ * Products -> In-app products. [PRODUCT_ID] is the one the button buys. To offer more
+ * levels later, create them in Play Console and add their IDs to [SUPPORTER_PRODUCT_IDS]:
+ * owning any one of them counts as a supporter.
  */
 object ProBilling {
+    /** The Supporter pack the "Buy me a taco" button buys (kept from the old Taco Pro ID). */
     const val PRODUCT_ID = "taco_pro_lifetime"
+
+    /** Every product that makes someone a supporter. Add new levels here. */
+    val SUPPORTER_PRODUCT_IDS: List<String> = listOf(PRODUCT_ID)
 
     var isPro by mutableStateOf(false)
         private set
@@ -126,7 +135,7 @@ object ProBilling {
 
     fun launchUpgrade(activity: Activity) {
         if (isPro) {
-            statusMessage = "Taco Pro is already active on this Google Play account."
+            statusMessage = "You already have the Supporter pack on this Google Play account. Thank you!"
             return
         }
         statusMessage = null
@@ -141,7 +150,7 @@ object ProBilling {
             val details = productDetails ?: queryProDetails()
             if (details == null) {
                 busy = false
-                statusMessage = "Taco Pro ($PRODUCT_ID) is not available from Google Play yet. " +
+                statusMessage = "The Supporter pack ($PRODUCT_ID) is not available from Google Play yet. " +
                     "Verify the app is installed from Google Play or the product is active in Play Console."
                 return@launch
             }
@@ -251,12 +260,12 @@ object ProBilling {
         if (!c.isReady) return null
         val params = QueryProductDetailsParams.newBuilder()
             .setProductList(
-                listOf(
+                SUPPORTER_PRODUCT_IDS.map { id ->
                     QueryProductDetailsParams.Product.newBuilder()
-                        .setProductId(PRODUCT_ID)
+                        .setProductId(id)
                         .setProductType(BillingClient.ProductType.INAPP)
                         .build()
-                )
+                }
             )
             .build()
         val result = withContext(Dispatchers.IO) { c.queryProductDetails(params) }
@@ -283,7 +292,7 @@ object ProBilling {
             if (!matched && !pendingPurchase) {
                 setProUnlocked(false)
                 if (userTriggered) {
-                    statusMessage = "No Taco Pro purchase found on this Google Play account."
+                    statusMessage = "No Supporter pack found on this Google Play account."
                 }
             }
         } else if (userTriggered) {
@@ -292,7 +301,7 @@ object ProBilling {
     }
 
     private suspend fun handlePurchases(purchases: List<Purchase>, notifySuccess: Boolean): Boolean {
-        val proPurchases = purchases.filter { PRODUCT_ID in it.products }
+        val proPurchases = purchases.filter { p -> p.products.any { it in SUPPORTER_PRODUCT_IDS } }
         if (proPurchases.isEmpty()) return false
         var hasPurchased = false
         var hasPending = false
@@ -318,7 +327,7 @@ object ProBilling {
         if (hasPurchased) {
             setProUnlocked(true)
             if (notifySuccess) {
-                statusMessage = "✓ Taco Pro unlocked, thank you!"
+                statusMessage = "✓ Thanks for the taco! Your supporter extras are on."
             }
             return true
         } else if (hasPending) {

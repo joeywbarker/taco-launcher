@@ -39,7 +39,7 @@ To go back to your old home screen: Settings → Apps → Default apps → Home 
 - **Also works with** Lemuroid, My Boy!, DraStic, DuckStation, PPSSPP, Flycast, MAME4droid and more.
 - **Settings for everything,** each one explained in plain words, plus backup & restore.
 - **Five home screen themes,** game search, favorites and last played.
-- **Free, no ads,** with an optional one-time Taco Pro upgrade for backdrops and sound packs.
+- **Free, no ads,** with an optional one-time Supporter pack (Buy me a taco) that adds retro sound packs and a gold star as thanks.
 
 ## You'll need
 

@@ -427,7 +427,7 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("uiHaptics", true)
         set(v) { prefs.edit().putBoolean("uiHaptics", v).apply(); Feedback.hapticsEnabled = v }
 
-    /** Active UI sound pack: "classic" (free), or Pro packs ("8bit", "chime", "soft"). */
+    /** Active UI sound pack: "classic" (everyone), or supporter packs ("8bit", "chime", "soft"). */
     var soundPack: String
         get() {
             val saved = prefs.getString("soundPack", "classic") ?: "classic"
@@ -439,17 +439,17 @@ class Settings(context: Context) {
             Feedback.soundPack = if (ProBilling.isPro) chosen else "classic"
         }
 
-    /** Show the subtle gold PRO badge in the status bar when Taco Pro is unlocked. */
+    /** Show the small gold supporter star in the status bar after buying the Supporter pack. */
     var proBadge: Boolean
         get() = prefs.getBoolean("proBadge", true)
         set(v) { prefs.edit().putBoolean("proBadge", v).apply(); ProBilling.setBadgeVisible(v) }
 
-    /** Number of app launches after initial setup (used to show the one-time Taco Pro invite). */
+    /** Number of app launches after initial setup (used to show the one-time Buy me a taco invite). */
     var launchCount: Int
         get() = prefs.getInt("launchCount", 0)
         set(v) = prefs.edit().putInt("launchCount", v.coerceAtLeast(0)).apply()
 
-    /** True once the one-time Taco Pro invite has been shown (never asks again). */
+    /** True once the one-time Buy me a taco invite has been shown (never asks again). */
     var proPromptShown: Boolean
         get() = prefs.getBoolean("proPromptShown", false)
         set(v) = prefs.edit().putBoolean("proPromptShown", v).apply()
