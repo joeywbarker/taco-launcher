@@ -26,7 +26,7 @@ GitHub's own privacy policy applies to those requests. Nothing downloads on its 
 scraping only runs when you tap it, and only for games and systems in your own library.
 Folder import reads only the folder you pick and sends nothing anywhere.
 
-- **Taco Pro (optional):** purchases go through Google Play Billing. Taco Launcher never
+- **Supporter pack (optional, "Buy me a taco"):** purchases go through Google Play Billing. Taco Launcher never
   sees your payment details. Google's privacy policy applies to the purchase.
 - **Updates:** the Play Store version checks Google Play for app updates.
 

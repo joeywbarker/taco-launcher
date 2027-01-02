@@ -100,7 +100,7 @@ fun SettingsScreen(
         "scraper" -> if (st.boxArt) "Game artwork shown in lists" else "Game artwork hidden in lists"
         "controller" -> if (tacoName != null) "Pocket Taco connected" else "Pocket Taco not found"
         "sound" -> if (st.uiSounds) "Sounds on · ${soundPackLabel(st.soundPack)}" else "Sounds off"
-        "system" -> if (com.pockettaco.salsa.ProBilling.isPro) "Taco Pro active" else "Free version"
+        "system" -> if (com.pockettaco.salsa.ProBilling.isPro) "Supporter, thank you!" else "Free, no ads"
         else -> ""
     }
 
@@ -233,8 +233,8 @@ fun SettingsScreen(
                 hubRow("Permissions", "Nearby devices · appear on top · button helper · notifications",
                     "🔐", "permissions")
                 hubRow("Backup & restore", "Save your settings to a file, or load them back", "💾", "backup")
-                hubRow("About & Taco Pro",
-                    if (com.pockettaco.salsa.ProBilling.isPro) "Taco Pro active" else "Version, updates and Taco Pro",
+                hubRow("About & Buy me a taco",
+                    if (com.pockettaco.salsa.ProBilling.isPro) "Supporter, thank you!" else "Version, updates and the Supporter pack",
                     "★", "about")
             }
 

@@ -85,7 +85,7 @@ fun AboutSection(activity: MainActivity) {
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                if (pro) "★ Taco Pro (Active)" else "★ Upgrade to Taco Pro",
+                if (pro) "🌮 Supporter, thank you!" else "🌮 Buy me a taco",
                 color = Color(0xFFFFD25A),
                 fontWeight = FontWeight.Black,
                 style = MaterialTheme.typography.titleSmall,
@@ -104,14 +104,14 @@ fun AboutSection(activity: MainActivity) {
         }
         if (pro) {
             Text(
-                "Thank you for supporting Taco Launcher! All Pro backdrops, retro UI sound packs, and the status bar badge are unlocked.",
+                "Thanks for the taco! Your retro UI sound packs and gold supporter star are on.",
                 color = Color.White,
                 style = MaterialTheme.typography.bodySmall,
             )
             var showBadge by remember { mutableStateOf(activity.settings.proBadge) }
             SettingSwitch(
-                "Show PRO badge in status bar",
-                "Displays a subtle gold PRO pill next to TACO LAUNCHER at the top of the screen.",
+                "Show supporter star in status bar",
+                "Displays a small gold star next to TACO LAUNCHER at the top of the screen.",
                 showBadge,
             ) { showBadge = it; activity.settings.proBadge = it }
             OutlinedButton(
@@ -123,8 +123,9 @@ fun AboutSection(activity: MainActivity) {
             }
         } else {
             Text(
-                "One-time optional upgrade (no subscriptions, no ads ever). Includes 4 animated backdrops (Famicom, " +
-                    "CRT Neon, Atomic, Emerald), 3 retro UI sound packs, and the gold PRO status badge.",
+                "Taco Launcher is free with no ads, and everything in it stays free. If it's made your Taco " +
+                    "better, you can buy me a taco once (the Supporter pack). As thanks, you get 3 retro UI sound " +
+                    "packs and a gold supporter star.",
                 color = Color(0xFFE6E6F2),
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -140,8 +141,8 @@ fun AboutSection(activity: MainActivity) {
                     Text(
                         when {
                             busy -> "Connecting…"
-                            price != null -> "Upgrade ($price)"
-                            else -> "Upgrade to Taco Pro"
+                            price != null -> "Buy me a taco ($price)"
+                            else -> "Buy me a taco"
                         },
                         maxLines = 1,
                     )

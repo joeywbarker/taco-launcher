@@ -50,8 +50,8 @@ the full apps drawer one swipe up away.
   where you left them when you back out.
 - **Settings for everything:** each option is explained and says when it takes effect.
 - **Backup & restore** for all your settings in one file.
-- **Free, no ads.** An optional one-time **Taco Pro** upgrade adds animated backdrops, retro
-  sound packs and a gold PRO badge. Nothing essential is locked behind it.
+- **Free, no ads, and everything stays free.** If you like it, **Buy me a taco**: an optional
+  one-time Supporter pack. As thanks you get retro UI sound packs and a gold supporter star.
 
 ## What you need
 
@@ -120,7 +120,7 @@ attached to a release. To build locally, open the project in Android Studio, or 
 | `ui/GameSearch.kt` | Controller-friendly game search. |
 | `AppList.kt` / `ui/AppsDrawer.kt` / `ui/NormalLayout.kt` | The shared apps data layer, the themed apps drawer, and the no-Taco home screen. |
 | `AutoOpen.kt` | Opens the launcher again when the Taco connects. |
-| `ProBilling.kt` / `ui/TacoProDialog.kt` | The optional Taco Pro upgrade. |
+| `ProBilling.kt` / `ui/TacoProDialog.kt` | The optional Supporter pack (Buy me a taco). |
 | `Backup.kt` | Backup & restore. |
 
 ## Artwork

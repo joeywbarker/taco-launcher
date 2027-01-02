@@ -43,7 +43,7 @@ fun SoundSection(activity: MainActivity, onNeedPro: () -> Unit) {
         Text("UI sound pack", color = Color.White)
         Text(
             if (proActive) "Pick the audio style used for menu navigation and selections."
-            else "Classic is included free. 8-Bit, Chime, and Soft Cartridge come with Taco Pro.",
+            else "Classic is included. 8-Bit, Chime, and Soft Cartridge are a thank-you for buying a taco (Supporter pack).",
             color = Color(0xFFAAAAAA),
             style = MaterialTheme.typography.bodySmall,
         )
@@ -80,7 +80,7 @@ fun SoundSection(activity: MainActivity, onNeedPro: () -> Unit) {
                     if (locked) {
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            "PRO",
+                            "★",
                             color = Color(0xFF1A1200),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Black,

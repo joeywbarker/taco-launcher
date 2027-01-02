@@ -27,17 +27,17 @@ object Feedback {
     private val classicConfirm: ShortArray by lazy { synthTwoNote(587.33, 880.0, 26, 36, 0.11) }
     private val classicBack: ShortArray by lazy { synthTwoNote(523.25, 349.23, 22, 28, 0.09) }
 
-    // 8-Bit Pulse (Taco Pro)
+    // 8-Bit Pulse (Supporter pack)
     private val eightBitTick: ShortArray by lazy { synthSquare(987.77, 14, 0.06) }
     private val eightBitConfirm: ShortArray by lazy { synthSquare(659.25, 22, 0.065) + synthSquare(1318.5, 34, 0.07) }
     private val eightBitBack: ShortArray by lazy { synthSquare(587.33, 18, 0.06) + synthSquare(392.0, 28, 0.055) }
 
-    // Handheld Chime (Taco Pro)
+    // Handheld Chime (Supporter pack)
     private val chimeTick: ShortArray by lazy { synthTone(doubleArrayOf(1046.5, 2093.0), 18, 0.07) }
     private val chimeConfirm: ShortArray by lazy { synthTwoNote(783.99, 1567.98, 28, 46, 0.095) }
     private val chimeBack: ShortArray by lazy { synthTwoNote(659.25, 440.0, 22, 32, 0.08) }
 
-    // Soft Cartridge (Taco Pro)
+    // Soft Cartridge (Supporter pack)
     private val softTick: ShortArray by lazy { synthTone(doubleArrayOf(320.0), 12, 0.08) }
     private val softConfirm: ShortArray by lazy { synthTone(doubleArrayOf(440.0, 660.0), 26, 0.09) }
     private val softBack: ShortArray by lazy { synthTone(doubleArrayOf(280.0, 210.0), 24, 0.08) }

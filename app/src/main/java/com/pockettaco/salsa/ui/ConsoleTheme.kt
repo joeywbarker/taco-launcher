@@ -177,7 +177,7 @@ fun StatusBar(context: Context, tacoName: String?, modifier: Modifier = Modifier
     @Composable fun proBadgeChip() {
         Spacer(Modifier.width(6.dp))
         Text(
-            "PRO",
+            "★",
             color = Color(0xFF1A1200),
             fontSize = 9.sp,
             fontWeight = FontWeight.Black,
