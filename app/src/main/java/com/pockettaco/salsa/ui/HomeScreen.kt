@@ -1012,8 +1012,13 @@ private fun ColumnScope.Carousel(
             .onPreviewKeyEvent { e ->
                 if (e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (e.key) {
-                    androidx.compose.ui.input.key.Key.DirectionLeft -> { go(-1); true }
-                    androidx.compose.ui.input.key.Key.DirectionRight -> { go(1); true }
+                    // Held, the carousel stops at either end; a fresh press wraps round.
+                    androidx.compose.ui.input.key.Key.DirectionLeft -> {
+                        if (!(com.pockettaco.salsa.NavInput.holding && index == 0)) go(-1); true
+                    }
+                    androidx.compose.ui.input.key.Key.DirectionRight -> {
+                        if (!(com.pockettaco.salsa.NavInput.holding && index == n - 1)) go(1); true
+                    }
                     else -> false
                 }
             }

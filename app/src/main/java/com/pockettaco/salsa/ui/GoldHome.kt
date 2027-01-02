@@ -382,7 +382,44 @@ fun GoldHome(
     }
 
     // ---- The controller ----
+    /**
+     * A held direction's repeat step: move only within the current part of the screen and
+     * stop at its end. Wrapping round and crossing to another part wait for a fresh press,
+     * so holding a direction never sends the cursor looping through the whole screen.
+     */
+    fun holdStep(k: String) {
+        val n = entries.size
+        when (zone) {
+            Zone.SIDE -> when (k) {
+                "up" -> if (sideIdx > 0) setSide(sideIdx - 1)
+                "down" -> if (sideIdx < sideIds.size - 1) setSide(sideIdx + 1)
+            }
+            Zone.LIST -> when (k) {
+                "up" -> if (listIdx > 0) listIdx--
+                "down" -> if (listIdx < n - 1) listIdx++
+            }
+            Zone.CHIPS -> {
+                val p = chip - chipRow(chip) * 3
+                when (k) {
+                    "left" -> if (p > 0) chip--
+                    "right" -> if (p < 2) chip++
+                }
+            }
+            Zone.BAR -> when (k) {
+                "left" -> if (barIdx > 0) barIdx--
+                "right" -> if (barIdx < 4) barIdx++
+            }
+            Zone.PANEL -> when (k) {
+                "up" -> if (panelIdx > 0) panelIdx--
+                "down" -> if (panelIdx < panelItems.size - 1) panelIdx++
+                "left" -> change(panelItems[panelIdx], -1)
+                "right" -> change(panelItems[panelIdx], 1)
+            }
+            Zone.CARD -> {}
+        }
+    }
     fun press(k: String) {
+        if (k != "a" && com.pockettaco.salsa.NavInput.holding) { holdStep(k); return }
         val n = entries.size
         when (zone) {
             Zone.SIDE -> when (k) {
@@ -954,7 +991,8 @@ private fun GoldActions(a: HomeActions, toolbar: List<FocusRequester>? = null, u
         fun mod(): Modifier {
             val i = idx++
             return Modifier.weight(1f).focusWrap(reqs[i], up = up,
-                left = reqs[wrapFocusIndex(i, count, -1)], right = reqs[wrapFocusIndex(i, count, 1)])
+                left = reqs[wrapFocusIndex(i, count, -1)], right = reqs[wrapFocusIndex(i, count, 1)],
+                rowIndex = i, rowCount = count)
         }
         GoldAction("⌕", "Search", mod(), { a.onFocused(null, "🔍 Search", "") }, a.onSearch)
         GoldAction("★", "Favorites", mod(), { a.onFocused(null, "★ Favorites", "") }, a.onOpenFavorites)

@@ -189,6 +189,8 @@ class MainActivity : ComponentActivity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) hidePhoneStatusBar()
         ButtonMapperState.launcherInFront = hasFocus
+        // Presses that end while something else has the buttons never reach us.
+        if (!hasFocus) navFilter.reset()
         if (hasFocus) FocusKick.kick()
     }
 
@@ -276,34 +278,18 @@ class MainActivity : ComponentActivity() {
         } finally { pressingFromTouch = false }
     }
 
-    // ---- Direction repeat control ----
-    // Menu movement steps once per key event, auto-repeats included, so a controller
-    // that repeats fast sends the highlight flying (seen on Darren's Taco, Dec 27).
-    // Gate the repeats here, before anything else sees them: the first press steps at
-    // once, a held direction waits REPEAT_DELAY_MS, then steps at most every
-    // REPEAT_STEP_MS. Feels the same on every controller. Text fields keep the
-    // phone's own repeat, so holding a direction still runs the cursor.
-    private var navDirCode = 0
-    private var navPressAt = 0L
-    private var navStepAt = 0L
+    // ---- Direction clean-up ----
+    // Every menu and theme moves on the same direction events, so they're cleaned up here,
+    // once, before anything else sees them (teaching buttons still gets the raw events, as
+    // onKeyCapture comes first). DirectionFilter explains the rules: one step per press,
+    // switch bounce and double reports ignored, no slips into a second direction, and a
+    // calm repeat when held. Text fields keep the phone's own repeat.
+    private val navFilter = DirectionFilter()
+    /** L and R page through lists; held, they step at a calm rate too. */
+    private val shoulderGate = RepeatGate()
 
-    /** True when this direction event is a repeat that arrived too soon and should be dropped. */
-    private fun navRepeatTooSoon(event: KeyEvent): Boolean {
-        if (currentFocus is android.widget.EditText) return false
-        when (event.action) {
-            KeyEvent.ACTION_DOWN -> {
-                if (event.repeatCount == 0 || event.keyCode != navDirCode) {
-                    navDirCode = event.keyCode; navPressAt = event.eventTime; navStepAt = event.eventTime
-                    return false
-                }
-                if (event.eventTime - navPressAt < 380L || event.eventTime - navStepAt < 110L) return true
-                navStepAt = event.eventTime
-                return false
-            }
-            KeyEvent.ACTION_UP -> if (event.keyCode == navDirCode) navDirCode = 0
-        }
-        return false
-    }
+    private fun isDirection(code: Int) = code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN ||
+        code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT
 
     /**
      * Controller buttons -> launcher actions.
@@ -314,10 +300,29 @@ class MainActivity : ComponentActivity() {
         // A real button press: the hint bar goes back to showing controller buttons.
         if (!pressingFromTouch && event.action == KeyEvent.ACTION_DOWN) TouchControls.usingTouch.value = false
         onKeyCapture?.let { it(event); return true }
-        if ((event.keyCode == KeyEvent.KEYCODE_DPAD_UP || event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN ||
-                event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) &&
-            navRepeatTooSoon(event)
-        ) return true
+        var holding = false
+        if (isDirection(event.keyCode) && currentFocus !is android.widget.EditText &&
+            (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP)
+        ) {
+            val verdict = navFilter.check(
+                event.keyCode, event.action == KeyEvent.ACTION_DOWN, event.repeatCount, event.eventTime,
+                synthetic = (event.flags and KeyEvent.FLAG_FALLBACK) != 0,
+            )
+            when (verdict) {
+                DirectionFilter.Verdict.DROP -> return true
+                DirectionFilter.Verdict.REPEAT -> holding = true
+                DirectionFilter.Verdict.PASS -> {}
+            }
+        }
+        NavInput.holding = holding
+        try {
+            return routeKey(event)
+        } finally {
+            NavInput.holding = false
+        }
+    }
+
+    private fun routeKey(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             lastButton.value = "${buttonName(event.keyCode)} (code ${event.keyCode}, scan ${event.scanCode})"
         }
@@ -330,8 +335,9 @@ class MainActivity : ComponentActivity() {
             }
         }
         if ((button == TacoButton.L || button == TacoButton.R) && onShoulder != null) {
-            // Held down, it keeps jumping.
-            if (event.action == KeyEvent.ACTION_DOWN) onShoulder?.invoke(if (button == TacoButton.L) -1 else 1)
+            // Held down, it keeps jumping, at a calm rate.
+            if (event.action == KeyEvent.ACTION_DOWN && shoulderGate.allow(event.keyCode, event.repeatCount, event.eventTime))
+                onShoulder?.invoke(if (button == TacoButton.L) -1 else 1)
             return true
         }
         val code = when (button) {
